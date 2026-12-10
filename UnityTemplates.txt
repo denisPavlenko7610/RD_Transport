@@ -1,0 +1,6 @@
+Foundation
+Modules/Core/Save
+Modules/Core/SceneFlow
+Modules/Core/Settings
+Modules/Core/Startup
+EditorTools

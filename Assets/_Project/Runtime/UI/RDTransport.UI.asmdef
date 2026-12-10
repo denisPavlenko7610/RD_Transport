@@ -1,0 +1,8 @@
+{
+  "name": "RDTransport.UI",
+  "rootNamespace": "RDTransport.UI",
+  "references": [
+    "RDTransport.Core",
+    "RDTransport.Application"
+  ]
+}

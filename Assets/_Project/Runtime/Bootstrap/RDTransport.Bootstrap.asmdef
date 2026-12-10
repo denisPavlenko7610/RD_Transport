@@ -1,0 +1,11 @@
+{
+  "name": "RDTransport.Bootstrap",
+  "rootNamespace": "RDTransport.Bootstrap",
+  "references": [
+    "RDTransport.Core",
+    "RDTransport.Application",
+    "RDTransport.Infrastructure",
+    "RDTransport.UI",
+    "RD.Startup"
+  ]
+}

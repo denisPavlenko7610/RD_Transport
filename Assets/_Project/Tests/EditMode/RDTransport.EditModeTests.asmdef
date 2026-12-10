@@ -1,0 +1,13 @@
+{
+  "name": "RDTransport.EditModeTests",
+  "references": [
+    "RDTransport.Application",
+    "RDTransport.Core"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

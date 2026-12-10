@@ -1,0 +1,12 @@
+{
+  "name": "RDTransport.PlayModeTests",
+  "references": [
+    "RDTransport.Application",
+    "RDTransport.Infrastructure",
+    "RDTransport.UI",
+    "RDTransport.Core"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

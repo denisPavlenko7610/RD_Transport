@@ -1,0 +1,9 @@
+{
+  "name": "RDTransport.Infrastructure",
+  "rootNamespace": "RDTransport.Infrastructure",
+  "references": [
+    "RDTransport.Core",
+    "RDTransport.Application",
+    "RD.Save"
+  ]
+}

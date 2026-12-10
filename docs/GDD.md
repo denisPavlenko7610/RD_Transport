@@ -1,7 +1,49 @@
 # RD_Transport — Game Design Document
 
-**Status:** Design baseline. The Unity project and shared-module links are set up. The gameplay below is planned.
+**Status:** Playable dispatch prototype in `Assets/_Project/Scenes/Dispatch.unity`. Later gameplay is planned.
 Quantities, platform priorities, and timings are prototype assumptions.
+
+The first slice implements six towns, twelve authored offers, a starting van, a purchasable box truck, manual road
+dispatch, and a local company save. Select a town and accept an offer, then choose a vehicle and confirm the route.
+The preview shows the pickup leg, ETA, cost, and expected payout. A dispatched trip charges the combined road cost at
+confirmation and settles once at arrival. An offer's acceptance window closes at its delivery deadline and an accepted
+late delivery pays half. One in-game minute takes two real seconds at 1×. The game restores its saved clock and active
+trips on startup. Material actions trigger autosave. The dispatch chart uses a fixed landscape layout.
+
+The network slice adds the Ridge Junction depot. Select Ridge Junction after completing one delivery and spend
+$240 to open it. Alder Quay stores 16 pallets and Ridge Junction stores 12. For an accepted contract, cycle its
+routing between direct delivery and eligible depots. Reserve storage when the first trip departs. Each depot processes
+one order every three in-game minutes. A $20 handling fee is included in the first trip cost. A vehicle can collect
+the order once handling finishes. The order occupies storage until pickup and pays out at its final destination.
+
+A regular line uses the chosen vehicle's current town and the selected town as its two stops. It makes its first
+departure attempt on the next simulation minute, then follows the chosen interval. It unloads before loading, boards
+accepted freight by earliest deadline and then order ID, and checks both truck capacity and depot reservations for
+every shipment. Freight from the second stop fills the backhaul. Empty departures are optional. The line preview shows
+the next scheduled time, load count, cost, and expected payout, or why the trip will wait. Stopping a line leaves any
+active trip in progress.
+
+The cold-chain slice adds four chilled contracts and a 12-pallet reefer. The reefer costs $560 and adds $20 per trip,
+including empty trips. It can carry dry freight and is the only vehicle equipped for chilled freight. Install cold
+storage for $160 at an open depot. Alder Quay provides eight cold pallet spaces and Ridge Junction provides six.
+Cold reservations, stored cargo, and pending pickups use those spaces alone. Dry and chilled freight share each depot's
+handling queue. A direct delivery to a customer requires a reefer but no depot upgrade. Both manual dispatch and
+regular lines check vehicle compatibility and reserve cold space before committing to a transfer leg.
+
+The Upgrades panel has six independent tracks, each with two purchasable levels. Depot upgrades add four dry pallet
+spaces or three cold pallet spaces per level. Cold space requires installed refrigeration. A handling level cuts one
+minute from each newly queued shipment, from three minutes down to one. Earlier ready times stay in the queue.
+
+Each vehicle can independently gain two pallet spaces, 15 percentage points of road speed, or ten percentage points
+of road-cost savings per level. Road time and cost round up on each road segment. Reefer surcharges and depot handling
+fees retain their flat rates. Vehicle upgrades require a parked truck, including a truck waiting for its next regular
+departure. Manual quotes, scheduled quotes, and map motion use the same road timings. The second level costs twice as
+much as the first.
+
+Save format 4 stores all upgrade levels, refrigeration, the fleet, line assignments, next departures, cargo, and handling
+times. It reads formats 1–3 and initializes new upgrades to level zero while preserving active trips.
+
+Recurring offers and map zoom are future work.
 
 ## 1. Vision
 
@@ -12,8 +54,8 @@ earn money in both directions.
 *Logis Tycoon Evolution* is the genre reference for map-based dispatch, freight collection and distribution, transfer
 hubs, fleet upgrades, and eventual air freight. RD_Transport takes place in an original coastal region with its own
 cities, clients, economy, and cartography. Its signature decisions come from standing routes, paid backhauls, and
-transfer capacity. All visual assets, screens, text, map layouts, and numerical balance are authored for this
-project. [Reference description supplied by Macaron](https://www.thegreatapps.com/apps/logis-tycoon-evolution)
+transfer capacity. The screens, text, map layout, and balance are authored for this project.
+[Reference description supplied by Macaron](https://www.thegreatapps.com/apps/logis-tycoon-evolution)
 
 **Target:** Offline single-player logistics tycoon. Prototype on desktop with a landscape map and target touch-friendly
 controls for Android. Use 5–15 minute sessions as a playtest target. A company run has regional milestones and can
@@ -95,9 +137,22 @@ its current leg. At the next stop, the player can plan the remaining legs again.
 
 ## 6. Interface and presentation
 
-Use an original 2D dispatch map styled as a printed coastal transport chart, with restrained terrain, readable town
+Use an original 2D dispatch map styled as a coastal transport chart, with restrained terrain, readable town
 markers, and animated route lines. Use color and a separate icon or line pattern for each freight or route status. Keep
 movements legible at the region zoom level.
+
+The prototype pairs Kenney's pixel art for landmarks, trees, freight, and vehicles with a vector coastal chart. The
+source packs are [Tiny City](https://kenney.nl/assets/tiny-city), [Tiny Factory](https://kenney.nl/assets/tiny-factory),
+and [Pixel Vehicle Pack](https://kenney.nl/assets/pixel-vehicle-pack), all CC0 1.0. Interface icons come from
+[Lucide](https://lucide.dev) (ISC), rasterized to white 64 px textures that USS tints, and text uses
+[Barlow](https://fonts.google.com/specimen/Barlow) (SIL OFL 1.1). License notices sit beside each set under
+`Assets/_Project/Art` and `Assets/_Project/UI/Fonts`.
+
+The dispatch console frames a large chart in dark ink. A top bar shows the brand, cash, the simulation clock, the speed
+control, and save status. A fleet strip under the chart selects the active vehicle and offers purchases. A side panel
+holds three tabs: Contracts (the town's board and the dispatch card), Network (depot storage and regular lines), and
+Upgrades. Town markers show how many contracts are waiting and flag the selected contract's destination. Toasts announce
+accepted contracts, dispatches, purchases, and deliveries, and the cash chip floats each balance change.
 
 | Surface               | Player task                                                                                        |
 |-----------------------|----------------------------------------------------------------------------------------------------|
@@ -122,8 +177,9 @@ player-facing strings localizable.
   state unchanged.
 - Use authored catalogs for towns, vehicle definitions, freight classes, and contract templates. Store IDs and mutable
   company state in a versioned save snapshot, including route assignments, reservations, clock, settlement IDs,
-  scheduled departures, and in-transit arrival times. Persist the local slot through `RD.Save` and restore in-flight
-  jobs before resuming the clock. Save after material transactions and at controlled intervals.
+  scheduled departures, and active trip stops and departure ticks. Derive arrival from the route and its departure
+  tick. Persist the local slot through `RD.Save` and restore in-flight jobs before resuming the clock. Save after
+  material transactions and at controlled intervals.
 - Compose startup and scene switching through `RD.Startup` and `RD.SceneFlow`, settings through `RD.Settings`, and reuse
   Foundation primitives where needed. The engine-independent simulation owns all logistics rules. The data and
   integration boundaries are defined in [AGENTS.md](../AGENTS.md).

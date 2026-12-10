@@ -51,10 +51,17 @@ Thumbs.db
 /Keystore/
 
 # Local pinned checkout and linked module directories. Keep the folder .meta files.
-/.unitytemplates/
-/Assets/TemplateSources/Foundation/Runtime/
-/Assets/TemplateSources/Kits/Framework/Save/Runtime/
-/Assets/TemplateSources/Kits/Framework/SceneFlow/Editor/
-/Assets/TemplateSources/Kits/Framework/SceneFlow/Runtime/
-/Assets/TemplateSources/Kits/Framework/Settings/Runtime/
-/Assets/TemplateSources/Kits/Framework/Startup/Runtime/
+
+
+/Assets/UnityTemplates/**/Runtime/
+/Assets/UnityTemplates/**/Editor/
+/Assets/UnityTemplates/**/Demo/
+/Assets/UnityTemplates/**/Tests/
+# Unity 7 / IDE / OS leftovers
+*.gen.props
+*.gen.csproj
+*~
+*.bak
+*.bak-*
+desktop.ini
+.junie/

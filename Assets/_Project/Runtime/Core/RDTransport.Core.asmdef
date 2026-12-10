@@ -1,0 +1,6 @@
+{
+  "name": "RDTransport.Core",
+  "rootNamespace": "RDTransport.Core",
+  "references": [],
+  "noEngineReferences": true
+}

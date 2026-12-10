@@ -27,12 +27,9 @@
 ## Shared UnityTemplates modules
 
 - Follow Planet_IO's selected-source approach. Run
-  `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/Link-UnityTemplates.ps1` from the repository root before
-  opening a fresh checkout on Windows. The script uses the sibling `UnityTemplates` repository by default and accepts
-  `-TemplateProject` for a different source checkout.
-- `Tools/UnityTemplates.revision` pins the source. The script creates a detached `.unitytemplates` worktree and links
-  selected `Runtime` and `Editor` directories under `Assets/TemplateSources`. Track their folder metadata and keep
-  checkout and junction contents ignored. Treat linked files as read-only from this project.
+  `../UnityTemplates/Tools/Link-UnityTemplates.ps1` from the repository root before opening a fresh checkout on Windows.
+  The units are listed in `UnityTemplates.txt`; the script links their `Runtime` and `Editor` directories under
+  `Assets/UnityTemplates`. Track the folder metadata and keep junction contents ignored. Treat linked files as read-only from this project.
 - The initial modules are `RD.Foundation`, `RD.Startup`, `RD.SceneFlow` (and its editor assembly), `RD.Settings`, and
   `RD.Save`. Use them for shared primitives, boot orchestration, scene loading, preferences, and snapshot storage when
   those features are implemented. Keep cargo, routing, the economy, and save schema and migrations in RD_Transport.
