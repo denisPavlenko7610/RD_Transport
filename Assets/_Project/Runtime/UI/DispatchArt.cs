@@ -1,73 +1,64 @@
-using UnityEngine.UIElements;
+using System;
+using RDTransport.Core;
+using UnityEngine;
 
 namespace RDTransport.UI
 {
+	/// <summary>Project sprites: vehicles in 16 directions and goods on pallets. USS binds the sheets.</summary>
 	internal static class DispatchArt
 	{
-		private static readonly string[][] Roofs =
+		private const int Directions = 16;
+
+		/// <summary>Direction used where a vehicle is shown on its own: facing right and slightly toward the viewer.</summary>
+		private const int PortraitDirection = 1;
+
+		private static readonly string[] Goods =
 		{
-			new[] { "sand-roof-nw", "sand-roof-ne", "sand-roof-sw", "sand-roof-se" },
-			new[] { "slate-roof-nw", "slate-roof-ne", "slate-roof-sw", "slate-roof-se" }
+			"imports", "grain", "tools", "paper", "salt", "seafood", "dairy", "produce", "ceramics", "glass", "machine"
 		};
 
-		private static readonly string[][] Facades =
+		/// <summary>Good shown for each contract, by contract ID.</summary>
+		private static readonly string[] ContractGoods =
 		{
-			new[] { "sand-bay-left", "sand-bay-right" },
-			new[] { "sand-wall-left", "sand-wall-right" },
-			new[] { "brick-bay-left", "brick-bay-right" },
-			new[] { "brick-wall-left", "brick-wall-right" }
+			"imports", "grain", "tools", "machine", "ceramics", "salt", "grain", "paper",
+			"tools", "imports", "glass", "paper", "seafood", "dairy", "produce", "dairy"
 		};
 
-		private static readonly (int Roof, int Facade)[] Landmarks =
+		internal static SpriteCell Vehicle(int type)
 		{
-			(1, 0), (0, 1), (1, 2), (0, 3), (1, 3), (0, 2)
-		};
-
-		internal static VisualElement Landmark(int town)
-		{
-			(int roof, int facade) = Landmarks[town];
-			VisualElement building = ArtElement("landmark");
-
-			AddRow(building, Roofs[roof][0], Roofs[roof][1]);
-			AddRow(building, Roofs[roof][2], Roofs[roof][3]);
-			AddRow(building, Facades[facade][0], Facades[facade][1]);
-			return building;
+			SpriteCell cell = new("vehicle-art", 4, 4);
+			SetVehicle(cell, type);
+			cell.SetCell(PortraitDirection);
+			return cell;
 		}
 
-		/// <summary>A single right-facing vehicle sprite. The USS class "vehicle-N" selects the texture and size.</summary>
-		internal static VisualElement Vehicle(int type)
+		internal static void SetVehicle(SpriteCell cell, int type) => cell.SetSheet("vehicle-" + type);
+
+		/// <summary>Turns a vehicle to a ground heading in clockwise degrees, where 0 is right and 90 is toward the viewer.</summary>
+		internal static void SetHeading(SpriteCell cell, float degrees)
 		{
-			VisualElement icon = ArtElement("vehicle-art");
-			SetVehicle(icon, type);
-			return icon;
+			int direction = Mathf.RoundToInt(degrees * Directions / 360f);
+			cell.SetCell((direction % Directions + Directions) % Directions);
 		}
 
-		internal static void SetVehicle(VisualElement icon, int type)
+		/// <summary>The large three-quarter picture of a model for the shop.</summary>
+		internal static SpriteCell Portrait(int type)
 		{
-			for (int index = 0; index < 3; index++)
-				icon.EnableInClassList("vehicle-" + index, index == type);
+			SpriteCell cell = new("truck-portrait", 4, 2);
+			cell.SetSheet("portraits");
+
+			// Semis fill less of their cell, so they get a larger one.
+			cell.EnableInClassList("truck-portrait-long", type == Region.SemiTrailer || type == Region.ReeferSemi);
+			cell.SetCell(type);
+			return cell;
 		}
 
-		internal static VisualElement Tile(string style)
+		internal static SpriteCell Good(int contract)
 		{
-			VisualElement tile = ArtElement("art-tile");
-			tile.AddToClassList(style);
-			return tile;
-		}
-
-		private static void AddRow(VisualElement parent, string left, string right)
-		{
-			VisualElement row = ArtElement("art-row");
-			row.Add(Tile(left));
-			row.Add(Tile(right));
-			parent.Add(row);
-		}
-
-		private static VisualElement ArtElement(string style)
-		{
-			VisualElement element = new() { pickingMode = PickingMode.Ignore };
-			element.AddToClassList(style);
-			return element;
+			SpriteCell cell = new("good-art", 4, 3);
+			cell.SetSheet("goods");
+			cell.SetCell(Array.IndexOf(Goods, ContractGoods[contract]));
+			return cell;
 		}
 	}
 }

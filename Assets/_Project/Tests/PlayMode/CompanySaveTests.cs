@@ -157,5 +157,46 @@ namespace RDTransport.Tests
 			}
 		}
 
+		[UnityTest]
+		public IEnumerator SuspendDuringARunningWriteKeepsTheLatestStateOnDisk()
+		{
+			string directory = Path.Combine(Path.GetTempPath(), "RDTransport-suspend-" + Guid.NewGuid().ToString("N"));
+			try
+			{
+				CancellationToken token = CancellationToken.None;
+				CompanySave store = new(directory);
+				DispatchSession session = new(DispatchSession.NewCompany());
+				Awaitable.Awaiter running = store.WriteAsync(session.Capture(), token).GetAwaiter();
+				Assert.That(session.Accept(0) && session.Dispatch(0, 0), Is.True);
+				session.Advance();
+
+				Assert.That(store.WriteBeforeSuspend(session.Capture(), TimeSpan.FromSeconds(2)), Is.True);
+
+				string payload = File.ReadAllText(Path.Combine(directory, "company.json"));
+				CompanySnapshot onDisk = JsonUtility.FromJson<CompanySnapshot>(payload);
+				Assert.That(onDisk.tick, Is.EqualTo(1));
+				Assert.That(onDisk.orders[0], Is.EqualTo(OrderStatus.InTransit));
+
+				while (!running.IsCompleted)
+					yield return null;
+
+				running.GetResult();
+				Awaitable<CompanySnapshot>.Awaiter loaded = new CompanySave(directory).LoadAsync(token).GetAwaiter();
+				while (!loaded.IsCompleted)
+					yield return null;
+
+				Assert.That(loaded.GetResult().tick, Is.EqualTo(1));
+			}
+			finally
+			{
+				if (Directory.Exists(directory))
+				{
+					foreach (string file in Directory.EnumerateFiles(directory))
+						File.Delete(file);
+
+					Directory.Delete(directory);
+				}
+			}
+		}
 	}
 }

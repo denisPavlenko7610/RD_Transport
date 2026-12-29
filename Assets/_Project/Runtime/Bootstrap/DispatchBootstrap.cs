@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Threading;
+using RD.Foundation;
+using RD.Settings;
 using RD.Startup;
 using RDTransport.Application;
 using RDTransport.Infrastructure;
@@ -12,19 +14,22 @@ namespace RDTransport.Bootstrap
 {
 	public sealed class DispatchBootstrap : MonoBehaviour
 	{
-		private const float SecondsPerTick = 2f;
 		private const int SaveInterval = 5;
+		private const float SuspendTimeoutSeconds = 2f;
+
+		private static readonly SettingKey<ThemeChoice> ThemeSetting = SettingKey.Enum("ui.theme", ThemeChoice.Automatic);
 
 		[SerializeField] private StyleSheet _styleSheet;
 
 		private StartupPipeline _startup;
+		private SettingsService _settings;
+		private SafeAreaPadding _safeArea;
 		private CompanySave _save;
 		private DispatchSession _session;
 		private DispatchScreen _screen;
 		private PanelSettings _panel;
 		private GameObject _panelObject;
-		private float _elapsed;
-		private int _speed = 1;
+		private readonly SimulationClock _clock = new();
 		private bool _ready;
 		private bool _writing;
 		private bool _writePending;
@@ -34,7 +39,9 @@ namespace RDTransport.Bootstrap
 		private async void Start()
 		{
 			CancellationToken token = destroyCancellationToken;
+			_settings = new SettingsService(new PlayerPrefsKeyValueStore("rd-transport."));
 			VisualElement root = CreatePanel();
+			_safeArea = new SafeAreaPadding(root);
 			Label loading = DispatchScreen.ShowSplash(root, "Loading company…");
 
 			try
@@ -47,7 +54,8 @@ namespace RDTransport.Bootstrap
 
 				_session = load.Session;
 				root.Clear();
-				_screen = new DispatchScreen(root, _session, QueueSave, SetSpeed);
+				_screen = new DispatchScreen(root, _session, QueueSave, SetSpeed,
+					_settings.Get(ThemeSetting), SetTheme);
 				_ready = true;
 				UnityEngine.Application.wantsToQuit += OnWantsToQuit;
 				QueueSave();
@@ -88,15 +96,14 @@ namespace RDTransport.Bootstrap
 
 		private void Update()
 		{
-			if (!_ready || _speed == 0 || _quitting)
+			if (!_ready || _clock.Speed == 0 || _quitting)
 				return;
 
-			_elapsed += Time.unscaledDeltaTime * _speed;
+			_clock.AddFrame(Time.unscaledDeltaTime);
 			bool ticked = false;
 			bool save = false;
-			while (_elapsed >= SecondsPerTick)
+			while (_clock.TakeTick())
 			{
-				_elapsed -= SecondsPerTick;
 				ticked = true;
 				save |= _session.Advance() || _session.Tick % SaveInterval == 0;
 			}
@@ -104,7 +111,7 @@ namespace RDTransport.Bootstrap
 			if (ticked)
 				_screen.Refresh();
 
-			_screen.DrawVehicles(_elapsed / SecondsPerTick);
+			_screen.DrawVehicles(_clock.TickProgress);
 			if (save)
 				QueueSave();
 		}
@@ -112,13 +119,31 @@ namespace RDTransport.Bootstrap
 		private void SetSpeed(int speed)
 		{
 			if (!_quitting)
-				_speed = speed;
+				_clock.Speed = speed;
+		}
+
+		private void SetTheme(ThemeChoice theme)
+		{
+			_settings.Set(ThemeSetting, theme);
+			_settings.Flush();
 		}
 
 		private void OnApplicationPause(bool paused)
 		{
-			if (paused && _ready)
-				QueueSave();
+			if (!paused || !_ready)
+				return;
+
+			try
+			{
+				if (!_save.WriteBeforeSuspend(_session.Capture(), TimeSpan.FromSeconds(SuspendTimeoutSeconds)))
+					Debug.LogWarning("The company save did not finish before the app was suspended.");
+			}
+			catch (Exception exception)
+			{
+				Debug.LogException(exception);
+			}
+
+			QueueSave();
 		}
 
 		private bool OnWantsToQuit()
@@ -179,6 +204,7 @@ namespace RDTransport.Bootstrap
 		private void OnDestroy()
 		{
 			UnityEngine.Application.wantsToQuit -= OnWantsToQuit;
+			_safeArea?.Dispose();
 			if (_panelObject != null)
 				Destroy(_panelObject);
 

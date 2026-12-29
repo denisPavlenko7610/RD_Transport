@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using RDTransport.Core;
+using static RDTransport.Application.DispatchSession;
+using static RDTransport.Application.UpgradeRules;
 
 namespace RDTransport.Application
 {
-	public sealed partial class DispatchSession
+	public static class CompanySaveRules
 	{
 		private const int LegacyContractCount = 12;
 
@@ -84,16 +86,15 @@ namespace RDTransport.Application
 			if (save == null || save.version != CompanySnapshot.CurrentVersion || save.cash < 0 ||
 			    save.tick < 0 || save.tick > MaxTick || save.orders?.Length != count || save.payouts?.Length != count ||
 			    save.via?.Length != count || save.readyAt?.Length != count || save.trucks == null ||
-			    save.trucks.Length < 1 || save.trucks.Length > Region.TruckTypes.Count ||
+			    save.trucks.Length < 1 || save.trucks.Length > MaxFleet ||
 			    save.coldOffersStart < 0 || save.coldOffersStart > save.tick || (save.ridgeColdStorage && !save.ridgeDepot) || !ValidDepotLevels(save))
 				return false;
 
 			HashSet<int> active = new();
 			int[,] storage = new int[Region.Towns.Count, 2];
-			HashSet<int> fleet = new();
 			for (int index = 0; index < save.trucks.Length; index++)
 			{
-				if (!ValidTruck(save, index, active, storage) || !fleet.Add(save.trucks[index].type))
+				if (!ValidTruck(save, index, active, storage))
 					return false;
 			}
 
@@ -158,10 +159,13 @@ namespace RDTransport.Application
 				return false;
 
 			if (!truck.Driving)
-				return truck.stop == NoTown && truck.pickup == NoTown && truck.order == -1 && truck.departure == 0;
+				return truck.stop == NoTown && truck.pickup == NoTown && truck.order == -1 && truck.departure == 0 && truck.tripSpeed == 0;
 
 			if (!ValidTown(truck.pickup) || !ValidTown(truck.stop) || truck.pickup == truck.stop ||
 			    truck.departure < 0 || truck.departure > save.tick || (truck.order == -1 && truck.pickup != truck.town))
+				return false;
+
+			if (truck.tripSpeed != 0 && truck.tripSpeed != SpeedPercent(truck.type, truck.upgrades.speed))
 				return false;
 
 			TruckType type = Region.TruckTypes[truck.type];
@@ -211,13 +215,6 @@ namespace RDTransport.Application
 			                        Enum.IsDefined(typeof(LineStatus), line.status));
 		}
 
-		private static bool ValidTown(int town) => town >= 0 && town < Region.Towns.Count;
-
-		private static int[] DirectOrders()
-		{
-			int[] values = new int[Region.Contracts.Count];
-			Array.Fill(values, NoTown);
-			return values;
-		}
+		internal static bool ValidTown(int town) => town >= 0 && town < Region.Towns.Count;
 	}
 }

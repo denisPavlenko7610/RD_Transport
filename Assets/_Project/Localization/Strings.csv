@@ -1,0 +1,106 @@
+key,en,zh-Hans,es,pt-BR,de,fr,it,pl,ru,tr,ja,ko,id
+language.name,English,简体中文,Español,Português (Brasil),Deutsch,Français,Italiano,Polski,Русский,Türkçe,日本語,한국어,Bahasa Indonesia
+territory.alder_coast,Alder Coast,桤木海岸,Costa Alder,Costa Alder,Alder-Küste,Côte d'Alder,Costa Alder,Wybrzeże Alder,Берег Олдер,Alder Kıyısı,アルダー海岸,앨더 해안,Pesisir Alder
+territory.frostfjord,Frostfjord,霜峡湾,Frostfjord,Frostfjord,Frostfjord,Frostfjord,Frostfjord,Frostfjord,Фростфьорд,Frostfjord,フロストフィヨルド,프로스트피오르,Frostfjord
+territory.sunstone_canyon,Sunstone Canyon,日光石峡谷,Cañón Solar,Cânion Solar,Sonnenstein-Canyon,Canyon de Sunstone,Canyon Sunstone,Kanion Słoneczny,Каньон Санстоун,Güneştaşı Kanyonu,サンストーン渓谷,선스톤 협곡,Ngarai Sunstone
+territory.emerald_delta,Emerald Delta,翡翠三角洲,Delta Esmeralda,Delta Esmeralda,Smaragd-Delta,Delta d'Émeraude,Delta di Smeraldo,Szmaragdowa Delta,Изумрудная дельта,Zümrüt Deltası,エメラルドデルタ,에메랄드 삼각주,Delta Zamrud
+territory.metro_bay,Metro Bay,都会湾,Bahía Metro,Baía Metro,Metro-Bucht,Baie Métro,Baia Metro,Zatoka Metro,Метро-Бэй,Metro Koyu,メトロベイ,메트로 베이,Teluk Metro
+phase.dawn,Dawn,黎明,Amanecer,Amanhecer,Morgen,Aube,Alba,Świt,Рассвет,Şafak,夜明け,새벽,Fajar
+phase.day,Day,白天,Día,Dia,Tag,Jour,Giorno,Dzień,День,Gündüz,昼,낮,Siang
+phase.dusk,Dusk,黄昏,Atardecer,Entardecer,Abend,Crépuscule,Tramonto,Zmierzch,Закат,Akşam,夕暮れ,황혼,Senja
+phase.night,Night,夜晚,Noche,Noite,Nacht,Nuit,Notte,Noc,Ночь,Gece,夜,밤,Malam
+menu.fleet,Fleet,车队,Flota,Frota,Fuhrpark,Flotte,Flotta,Flota,Парк,Filo,車両,차량,Armada
+menu.lines,Lines,线路,Líneas,Linhas,Linien,Lignes,Linee,Linie,Линии,Hatlar,路線,노선,Jalur
+menu.towns,Towns,城镇,Pueblos,Cidades,Städte,Villes,Città,Miasta,Города,Kentler,町,마을,Kota
+menu.world,World,世界,Mundo,Mundo,Welt,Monde,Mondo,Świat,Мир,Dünya,世界,세계,Dunia
+menu.settings,Settings,设置,Ajustes,Configurações,Einstellungen,Réglages,Impostazioni,Ustawienia,Настройки,Ayarlar,設定,설정,Pengaturan
+settings.language,Language,语言,Idioma,Idioma,Sprache,Langue,Lingua,Język,Язык,Dil,言語,언어,Bahasa
+settings.theme,Theme,主题,Tema,Tema,Design,Thème,Tema,Motyw,Тема,Tema,テーマ,테마,Tema
+settings.theme_light,Light,浅色,Claro,Claro,Hell,Clair,Chiaro,Jasny,Светлая,Açık,ライト,라이트,Terang
+settings.theme_dark,Dark,深色,Oscuro,Escuro,Dunkel,Sombre,Scuro,Ciemny,Тёмная,Koyu,ダーク,다크,Gelap
+settings.theme_auto,Automatic,自动,Automático,Automático,Automatisch,Automatique,Automatico,Automatyczny,Авто,Otomatik,自動,자동,Otomatis
+settings.music,Music,音乐,Música,Música,Musik,Musique,Musica,Muzyka,Музыка,Müzik,音楽,음악,Musik
+settings.sound,Sound,音效,Sonido,Som,Ton,Son,Suoni,Dźwięk,Звук,Ses,効果音,효과음,Suara
+loading.title,Loading: {0},装货：{0},Carga: {0},Carga: {0},Beladen: {0},Chargement : {0},Carico: {0},Załadunek: {0},Погрузка: {0},Yükleme: {0},積み込み：{0},적재: {0},Muat: {0}
+loading.fill,Fill,装满,Llenar,Encher,Füllen,Remplir,Riempi,Wypełnij,Заполнить,Doldur,満載,채우기,Isi penuh
+loading.left_price,"Left {0}, price ${1}",剩余 {0}，单价 ${1},"Quedan {0}, precio ${1}","Restam {0}, preço ${1}","Rest {0}, Preis ${1}","Reste {0}, prix ${1}","Restano {0}, prezzo ${1}","Zostaje {0}, cena ${1}","Останется {0}, цена ${1}","Kalan {0}, fiyat ${1}",残り{0}、価格${1},"남음 {0}, 가격 ${1}","Sisa {0}, harga ${1}"
+loading.on_board,On board {0} of {1},已装 {0}/{1},A bordo {0} de {1},A bordo {0} de {1},Geladen {0} von {1},À bord {0} sur {1},A bordo {0} di {1},W aucie {0} z {1},В кузове {0} из {1},Yüklü {0} / {1},積載 {0}/{1},적재 {0}/{1},Dimuat {0} dari {1}
+loading.free,Free {0},空位 {0},Libre {0},Livre {0},Frei {0},Libre {0},Libero {0},Wolne {0},Свободно {0},Boş {0},空き {0},빈칸 {0},Kosong {0}
+loading.income_road,"Income ${0}, road ${1}",收入 ${0}，路费 ${1},"Ingreso ${0}, ruta ${1}","Receita ${0}, estrada ${1}","Erlös ${0}, Fahrt ${1}","Revenu ${0}, route ${1}","Ricavo ${0}, strada ${1}","Przychód ${0}, droga ${1}","Доход ${0}, дорога ${1}","Gelir ${0}, yol ${1}",収入 ${0}、道路 ${1},"수입 ${0}, 도로 ${1}","Hasil ${0}, jalan ${1}"
+loading.profit,Profit ${0},利润 ${0},Beneficio ${0},Lucro ${0},Gewinn ${0},Bénéfice ${0},Profitto ${0},Zysk ${0},Прибыль ${0},Kâr ${0},利益 ${0},이익 ${0},Laba ${0}
+loading.send,Send,发车,Enviar,Enviar,Losfahren,Envoyer,Invia,Wyślij,Отправить,Gönder,出発,출발,Kirim
+trip.to,Trip to {0},前往{0},Viaje a {0},Viagem a {0},Fahrt nach {0},Trajet vers {0},Viaggio per {0},Kurs: {0},Рейс: {0},{0} seferi,{0}行き,{0}행,Ke {0}
+trip.time_slots,"{0} min, {1} slots",{0} 分钟，{1} 个货位,"{0} min, {1} espacios","{0} min, {1} vagas","{0} Min., {1} Plätze","{0} min, {1} places","{0} min, {1} posti","{0} min, miejsca: {1}","{0} мин, мест: {1}","{0} dk, {1} yer",{0}分、{1}枠,"{0}분, {1}칸","{0} mnt, {1} slot"
+shop.title,Shop,商店,Tienda,Loja,Shop,Boutique,Negozio,Sklep,Магазин,Mağaza,ショップ,상점,Toko
+shop.buy,Buy for ${0},以 ${0} 购买,Comprar por ${0},Comprar por ${0},Für ${0} kaufen,Acheter pour ${0},Compra per ${0},Kup za ${0},Купить за ${0},${0} karşılığı al,${0}で購入,${0}에 구매,Beli ${0}
+shop.capacity,Capacity,容量,Capacidad,Capacidade,Kapazität,Capacité,Capacità,Pojemność,Вместимость,Kapasite,積載量,적재량,Kapasitas
+shop.speed,Speed,速度,Velocidad,Velocidade,Tempo,Vitesse,Velocità,Prędkość,Скорость,Hız,速度,속도,Kecepatan
+town.found,Found a town,建立城镇,Fundar un pueblo,Fundar cidade,Stadt gründen,Fonder une ville,Fonda una città,Załóż miasto,Основать город,Kent kur,町をつくる,마을 건설,Dirikan kota
+territory.buy,Buy passage: ${0},购买通行权：${0},Comprar acceso: ${0},Comprar acesso: ${0},Zugang kaufen: ${0},Acheter l'accès : ${0},Compra l'accesso: ${0},Kup dostęp: ${0},Купить переход: ${0},Geçiş al: ${0},通行権を購入：${0},통행권 구매: ${0},Beli akses: ${0}
+return.title,While you were away,你离开期间,Mientras no estabas,Enquanto você esteve fora,Während du weg warst,Pendant votre absence,Mentre eri via,Pod twoją nieobecność,Пока вас не было,Sen yokken,留守の間に,자리를 비운 동안,Selama kamu pergi
+common.continue,Continue,继续,Continuar,Continuar,Weiter,Continuer,Continua,Dalej,Продолжить,Devam,続ける,계속,Lanjut
+common.close,Close,关闭,Cerrar,Fechar,Schließen,Fermer,Chiudi,Zamknij,Закрыть,Kapat,閉じる,닫기,Tutup
+good.imports,Packaged imports,进口包裹,Importaciones,Importados,Importware,Importations,Merci importate,Towary z importu,Импорт,İthal ürün,輸入品,수입품,Barang impor
+good.grain,Grain sacks,袋装谷物,Sacos de grano,Sacos de grãos,Getreide,Céréales,Cereali,Zboże,Зерно,Tahıl,穀物,곡물,Gandum
+good.tools,Workshop tools,工具,Herramientas,Ferramentas,Werkzeuge,Outils,Utensili,Narzędzia,Инструменты,Aletler,工具,공구,Perkakas
+good.paper,Paper rolls,纸卷,Rollos de papel,Rolos de papel,Papierrollen,Rouleaux de papier,Rotoli di carta,Rolki papieru,Рулоны бумаги,Kâğıt rulo,ロール紙,종이 롤,Gulungan kertas
+good.salt,Salt,盐,Sal,Sal,Salz,Sel,Sale,Sól,Соль,Tuz,塩,소금,Garam
+good.seafood,Seafood,海鲜,Marisco,Frutos do mar,Meeresfrüchte,Fruits de mer,Frutti di mare,Owoce morza,Морепродукты,Deniz ürünü,海産物,해산물,Hasil laut
+good.dairy,Dairy,乳制品,Lácteos,Laticínios,Milchprodukte,Produits laitiers,Latticini,Nabiał,Молочное,Süt ürünü,乳製品,유제품,Produk susu
+good.produce,Fresh produce,新鲜蔬果,Fruta y verdura,Hortifrúti,Obst und Gemüse,Fruits et légumes,Frutta e verdura,Owoce i warzywa,Овощи и фрукты,Meyve ve sebze,青果,청과물,Buah dan sayur
+good.lumber,Lumber,木材,Madera,Madeira,Bretter,Planches,Legname,Deski,Доски,Kereste,木材,목재,Papan kayu
+good.wool,Wool,羊毛,Lana,Lã,Wolle,Laine,Lana,Wełna,Шерсть,Yün,毛糸,양모,Wol
+good.berries,Berries,浆果,Bayas,Frutas silvestres,Beeren,Baies,Frutti di bosco,Jagody,Ягоды,Orman meyvesi,ベリー,베리,Beri
+good.skis,Skis,滑雪板,Esquís,Esquis,Ski,Skis,Sci,Narty,Лыжи,Kayak,スキー板,스키,Ski
+good.ore,Iron ore,铁矿石,Mineral de hierro,Minério de ferro,Eisenerz,Minerai de fer,Minerale di ferro,Ruda żelaza,Железная руда,Demir cevheri,鉄鉱石,철광석,Bijih besi
+good.ice,Ice blocks,冰块,Bloques de hielo,Blocos de gelo,Eisblöcke,Blocs de glace,Blocchi di ghiaccio,Bloki lodu,Лёд,Buz kalıbı,氷塊,얼음,Balok es
+good.herring,Herring barrels,桶装鲱鱼,Barriles de arenque,Barris de arenque,Heringsfässer,Tonneaux de hareng,Barili di aringhe,Beczki śledzi,Бочки сельди,Ringa fıçısı,ニシン樽,청어 통,Tong ikan haring
+good.stove,Stoves,炉子,Estufas,Fogões a lenha,Öfen,Poêles,Stufe,Piece,Печи,Soba,ストーブ,난로,Tungku
+good.ceramics,Ceramics,陶瓷,Cerámica,Cerâmica,Keramik,Céramique,Ceramica,Ceramika,Керамика,Seramik,陶器,도자기,Keramik
+good.copper,Copper ingots,铜锭,Lingotes de cobre,Lingotes de cobre,Kupferbarren,Lingots de cuivre,Lingotti di rame,Sztabki miedzi,Медные слитки,Bakır külçe,銅塊,구리 주괴,Batang tembaga
+good.oil,Oil,石油,Petróleo,Petróleo,Öl,Pétrole,Petrolio,Ropa,Нефть,Petrol,石油,석유,Minyak
+good.spices,Spices,香料,Especias,Especiarias,Gewürze,Épices,Spezie,Przyprawy,Специи,Baharat,スパイス,향신료,Rempah
+good.dates,Dates,椰枣,Dátiles,Tâmaras,Datteln,Dattes,Datteri,Daktyle,Финики,Hurma,デーツ,대추야자,Kurma
+good.crystals,Crystals,水晶,Cristales,Cristais,Kristalle,Cristaux,Cristalli,Kryształy,Кристаллы,Kristal,水晶,수정,Kristal
+good.carpets,Carpets,地毯,Alfombras,Tapetes,Teppiche,Tapis,Tappeti,Dywany,Ковры,Halı,絨毯,양탄자,Karpet
+good.solar,Solar panels,太阳能板,Paneles solares,Painéis solares,Solarmodule,Panneaux solaires,Pannelli solari,Panele słoneczne,Солнечные панели,Güneş paneli,太陽光パネル,태양광 패널,Panel surya
+good.rice,Rice,大米,Arroz,Arroz,Reis,Riz,Riso,Ryż,Рис,Pirinç,米,쌀,Beras
+good.bananas,Bananas,香蕉,Plátanos,Bananas,Bananen,Bananes,Banane,Banany,Бананы,Muz,バナナ,바나나,Pisang
+good.coconuts,Coconuts,椰子,Cocos,Cocos,Kokosnüsse,Noix de coco,Noci di cocco,Kokosy,Кокосы,Hindistan cevizi,ココナッツ,코코넛,Kelapa
+good.tea,Tea,茶叶,Té,Chá,Tee,Thé,Tè,Herbata,Чай,Çay,茶,차,Teh
+good.silk,Silk,丝绸,Seda,Seda,Seide,Soie,Seta,Jedwab,Шёлк,İpek,絹,비단,Sutra
+good.bamboo,Bamboo,竹子,Bambú,Bambu,Bambus,Bambou,Bambù,Bambus,Бамбук,Bambu,竹,대나무,Bambu
+good.pearls,Pearls,珍珠,Perlas,Pérolas,Perlen,Perles,Perle,Perły,Жемчуг,İnci,真珠,진주,Mutiara
+good.lanterns,Lanterns,灯笼,Farolillos,Lanternas,Laternen,Lanternes,Lanterne,Lampiony,Фонарики,Fener,提灯,등불,Lampion
+good.glass,Glass,玻璃,Vidrio,Vidro,Glas,Verre,Vetro,Szkło,Стекло,Cam,ガラス,유리,Kaca
+good.machine,Machine parts,机械零件,Piezas de máquina,Peças de máquina,Maschinenteile,Pièces de machine,Parti meccaniche,Części maszyn,Детали машин,Makine parçası,機械部品,기계 부품,Suku cadang mesin
+good.electronics,Electronics,电子产品,Electrónica,Eletrônicos,Elektronik,Électronique,Elettronica,Elektronika,Электроника,Elektronik,電子機器,전자제품,Elektronik
+good.medicine,Medicine,药品,Medicinas,Remédios,Medizin,Médicaments,Medicinali,Leki,Лекарства,İlaç,医薬品,의약품,Obat
+good.robots,Robots,机器人,Robots,Robôs,Roboter,Robots,Robot,Roboty,Роботы,Robot,ロボット,로봇,Robot
+good.sofa,Sofas,沙发,Sofás,Sofás,Sofas,Canapés,Divani,Sofy,Диваны,Kanepe,ソファ,소파,Sofa
+good.batteries,Batteries,电池,Baterías,Baterias,Batterien,Batteries,Batterie,Akumulatory,Аккумуляторы,Akü,バッテリー,배터리,Baterai
+good.fashion,Clothing,服装,Ropa,Roupas,Kleidung,Vêtements,Abbigliamento,Odzież,Одежда,Giysi,衣料品,의류,Pakaian
+vehicle.van,Coastal Van,海岸面包车,Furgoneta,Furgão,Transporter,Fourgonnette,Furgone,Furgonetka,Фургон,Panelvan,バン,밴,Mobil van
+vehicle.box,Box Truck,厢式货车,Camión caja,Caminhão baú,Kofferwagen,Camion fourgon,Camion cassonato,Ciężarówka,Грузовик,Kamyon,箱型トラック,박스 트럭,Truk boks
+vehicle.reefer,Reefer,冷藏车,Frigorífico,Refrigerado,Kühlwagen,Frigorifique,Frigorifero,Chłodnia,Рефрижератор,Soğutuculu,冷蔵車,냉장차,Truk pendingin
+vehicle.electric,Electric Truck,电动货车,Camión eléctrico,Caminhão elétrico,E-Lkw,Camion électrique,Camion elettrico,Elektryczna,Электрогрузовик,Elektrikli kamyon,電動トラック,전기 트럭,Truk listrik
+vehicle.semi,Semi Trailer,半挂车,Tráiler,Carreta,Sattelzug,Semi-remorque,Autoarticolato,Naczepa,Фура,Tır,トレーラー,세미트레일러,Truk gandeng
+vehicle.express,Express Van,快运厢式车,Furgoneta exprés,Van expressa,Expresstransporter,Fourgon express,Furgone espresso,Furgon ekspresowy,Экспресс-фургон,Ekspres kamyonet,エクスプレスバン,특송 밴,Van ekspres
+vehicle.flatbed,Flatbed Truck,平板卡车,Camión plataforma,Caminhão prancha,Pritschenwagen,Camion plateau,Autocarro a pianale,Ciężarówka platforma,Бортовой грузовик,Açık kasa kamyon,平ボディトラック,평판 트럭,Truk bak datar
+vehicle.coldsemi,Reefer Semi,冷藏半挂车,Tráiler frigorífico,Carreta frigorífica,Kühlsattelzug,Semi-remorque frigorifique,Autoarticolato frigo,Naczepa chłodnia,Рефрижераторная фура,Frigorifik tır,冷凍トレーラー,냉동 세미트레일러,Truk gandeng berpendingin
+vehicle.snowcat,Snowcat,雪地履带车,Oruga de nieve,Trator de neve,Pistenraupe,Chenillette,Gatto delle nevi,Ratrak,Снежный вездеход,Kar aracı,雪上車,설상차,Kendaraan salju
+vehicle.logger,Logging Truck,运木车,Camión maderero,Caminhão de toras,Holzlaster,Grumier,Camion per tronchi,Do drewna,Лесовоз,Tomruk kamyonu,木材トラック,목재 트럭,Truk kayu
+vehicle.container,Container Truck,集装箱卡车,Portacontenedores,Porta-contêiner,Container-Lkw,Porte-conteneurs,Portacontainer,Kontenerowa,Контейнеровоз,Konteyner kamyonu,コンテナ車,컨테이너 트럭,Truk peti kemas
+vehicle.train,Freight Train,货运列车,Tren de carga,Trem de carga,Güterzug,Train de fret,Treno merci,Pociąg towarowy,Поезд,Yük treni,貨物列車,화물 열차,Kereta barang
+vehicle.pickup,Desert Pickup,沙漠皮卡,Camioneta,Picape,Pick-up,Pick-up,Pick-up,Pikap,Пикап,Pikap,ピックアップ,픽업트럭,Pikap
+vehicle.tanker,Tanker,油罐车,Cisterna,Caminhão-tanque,Tankwagen,Citerne,Autocisterna,Cysterna,Цистерна,Tanker,タンクローリー,탱크로리,Truk tangki
+vehicle.dump,Mining Truck,矿用卡车,Camión minero,Caminhão fora de estrada,Muldenkipper,Tombereau,Camion da miniera,Wozidło,Карьерный самосвал,Maden kamyonu,鉱山ダンプ,광산 트럭,Truk tambang
+vehicle.roadtrain,Road Train,公路列车,Tren de carretera,Treminhão,Roadtrain,Train routier,Autotreno,Pociąg drogowy,Автопоезд,Karayolu treni,ロードトレイン,로드 트레인,Truk rangkaian
+vehicle.tuktuk,Cargo Tuk-tuk,货运三轮车,Mototaxi de carga,Triciclo de carga,Tuk-Tuk,Tuk-tuk,Tuk-tuk,Tuk-tuk,Тук-тук,Tuk-tuk,トゥクトゥク,툭툭,Bajaj barang
+vehicle.barge,River Barge,内河驳船,Barcaza,Barcaça,Flusskahn,Péniche,Chiatta,Barka,Баржа,Mavna,はしけ,바지선,Tongkang
+vehicle.seaplane,Seaplane,水上飞机,Hidroavión,Hidroavião,Wasserflugzeug,Hydravion,Idrovolante,Wodnosamolot,Гидросамолёт,Deniz uçağı,水上機,수상기,Pesawat amfibi
+vehicle.ship,Cargo Ship,货轮,Buque de carga,Navio cargueiro,Frachtschiff,Cargo,Nave cargo,Statek towarowy,Корабль,Yük gemisi,貨物船,화물선,Kapal kargo
+vehicle.pod,Autonomous Pod,无人配送车,Cápsula autónoma,Cápsula autônoma,Autonomer Pod,Navette autonome,Pod autonomo,Pojazd autonomiczny,Робогрузовик,Otonom araç,自動運転ポッド,자율주행 포드,Mobil otonom
+vehicle.tram,Cargo Tram,货运电车,Tranvía de carga,Bonde de carga,Güterstraßenbahn,Tram de fret,Tram merci,Tramwaj towarowy,Грузовой трамвай,Yük tramvayı,貨物トラム,화물 트램,Trem kargo kota
+vehicle.drone,Cargo Drone,货运无人机,Dron de carga,Drone de carga,Frachtdrohne,Drone cargo,Drone cargo,Dron towarowy,Дрон,Kargo dronu,貨物ドローン,화물 드론,Drone kargo
+vehicle.plane,Cargo Plane,货机,Avión de carga,Avião de carga,Frachtflugzeug,Avion-cargo,Aereo cargo,Samolot towarowy,Самолёт,Kargo uçağı,貨物機,화물기,Pesawat kargo

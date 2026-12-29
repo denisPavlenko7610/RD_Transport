@@ -115,7 +115,7 @@ namespace RDTransport.Tests
 			CompanySnapshot save = DispatchSession.NewCompany();
 			save.orders[0] = OrderStatus.InTransit;
 
-			Assert.That(DispatchSession.IsValid(save), Is.False);
+			Assert.That(CompanySaveRules.IsValid(save), Is.False);
 		}
 	}
 }

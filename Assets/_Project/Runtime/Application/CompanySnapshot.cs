@@ -58,6 +58,7 @@ namespace RDTransport.Application
 		public int departure;
 		public int pickup = -1;
 		public int stop = -1;
+		public int tripSpeed;
 		public int[] extraOrders = Array.Empty<int>();
 		public LineSnapshot line = new();
 		public TruckLevels upgrades;

@@ -6,6 +6,8 @@
     "RDTransport.Application",
     "RDTransport.Infrastructure",
     "RDTransport.UI",
+    "RD.Foundation",
+    "RD.Settings",
     "RD.Startup"
   ]
 }

@@ -13,7 +13,7 @@ namespace RDTransport.Tests
 	public sealed class DispatchArtTests
 	{
 		[UnityTest]
-		public IEnumerator DispatchScreenResolvesLandmarkCargoVehicleAndIconTextures()
+		public IEnumerator DispatchScreenResolvesMapCargoVehicleAndIconTextures()
 		{
 			GameObject screen = new("Dispatch art test");
 			PanelSettings settings = ScriptableObject.CreateInstance<PanelSettings>();
@@ -37,9 +37,8 @@ namespace RDTransport.Tests
 				yield return null;
 				yield return null;
 
-				AssertTexture(root.Q(className: "slate-roof-nw"));
-				AssertTexture(root.Q(className: "crate"));
-				AssertTexture(root.Q(className: "pine"));
+				AssertTexture(root.Q(className: "map-day"));
+				AssertTexture(root.Q(className: "goods"));
 				VisualElement van = root.Q(className: "route-vehicle");
 				Assert.That(van.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
 				AssertTexture(van.Q(className: "vehicle-0"));
@@ -58,7 +57,7 @@ namespace RDTransport.Tests
 			Assert.That(element, Is.Not.Null);
 			Texture2D texture = element.resolvedStyle.backgroundImage.texture;
 			Assert.That(texture, Is.Not.Null);
-			Assert.That(texture.filterMode, Is.EqualTo(FilterMode.Point));
+			Assert.That(texture.mipmapCount, Is.GreaterThan(1), "Map art is scaled, so it needs mipmaps.");
 		}
 	}
 }

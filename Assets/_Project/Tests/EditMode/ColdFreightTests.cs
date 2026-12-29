@@ -18,10 +18,10 @@ namespace RDTransport.Tests
 			Assert.That(session.Dispatch(Seafood, 0), Is.False);
 			Assert.That(session.Cash, Is.EqualTo(CompanySnapshot.StartingCash));
 			Assert.That(session.BuyTruck(Region.Reefer), Is.True);
-			Assert.That(session.HasTruckType(Region.BoxTruck), Is.False);
+			Assert.That(session.CountTrucks(Region.BoxTruck), Is.Zero);
 			Assert.That(session.Quote(Seafood, 1).Cost, Is.EqualTo(100));
 			Assert.That(session.Dispatch(Seafood, 1), Is.True);
-			AdvanceTo(session, 12);
+			AdvanceTo(session, 13);
 
 			Assert.That(session.Payout(Seafood), Is.EqualTo(390));
 			Assert.That(session.Cash, Is.EqualTo(430));
@@ -47,7 +47,7 @@ namespace RDTransport.Tests
 			Assert.That(session.DepotStock(DispatchSession.Ridge, CargoClass.Chilled), Is.EqualTo((0, 4)));
 			Assert.That(session.Accept(0) && session.SetTransfer(0, DispatchSession.Ridge) && session.Dispatch(0, 0), Is.True);
 			Assert.That(session.DepotStock(DispatchSession.Ridge), Is.EqualTo((0, 4)));
-			AdvanceTo(session, 10);
+			AdvanceTo(session, 11);
 
 			Assert.That(session.DepotStock(DispatchSession.Ridge, CargoClass.Chilled), Is.EqualTo((4, 0)));
 			Assert.That(session.DepotStock(DispatchSession.Ridge), Is.EqualTo((4, 0)));
@@ -75,14 +75,14 @@ namespace RDTransport.Tests
 			Assert.That(session.Status(Seafood), Is.EqualTo(OrderStatus.Accepted));
 			Assert.That(session.StopLine(0), Is.True);
 
-			Assert.That(session.StartLine(1, 1, 12, false), Is.True);
+			Assert.That(session.StartLine(1, 1, 13, false), Is.True);
 			Assert.That(session.PreviewLine(1).Quote.Cost, Is.EqualTo(100));
-			AdvanceTo(session, 14);
+			AdvanceTo(session, 15);
 			Assert.That(session.Payout(Seafood), Is.EqualTo(390));
 			Assert.That(session.Status(Dairy), Is.EqualTo(OrderStatus.InTransit));
 			Assert.That(session.Truck(1).Carries(Dairy), Is.True);
 
-			AdvanceTo(session, 26);
+			AdvanceTo(session, 28);
 			Assert.That(session.Payout(Dairy), Is.EqualTo(345));
 			Assert.That(session.Cash, Is.EqualTo(1235));
 		}
@@ -113,13 +113,13 @@ namespace RDTransport.Tests
 			Assert.That(session.Dispatch(Seafood, 1), Is.True);
 			CompanySnapshot snapshot = session.Capture();
 			snapshot.trucks[1].type = Region.BoxTruck;
-			Assert.That(DispatchSession.IsValid(snapshot), Is.False);
+			Assert.That(CompanySaveRules.IsValid(snapshot), Is.False);
 
-			AdvanceTo(session, 10);
+			AdvanceTo(session, 11);
 			snapshot = session.Capture();
-			Assert.That(DispatchSession.IsValid(snapshot), Is.True);
+			Assert.That(CompanySaveRules.IsValid(snapshot), Is.True);
 			snapshot.ridgeColdStorage = false;
-			Assert.That(DispatchSession.IsValid(snapshot), Is.False);
+			Assert.That(CompanySaveRules.IsValid(snapshot), Is.False);
 		}
 
 		private static DispatchSession WithReeferAndRidge()

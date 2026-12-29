@@ -80,9 +80,10 @@ MonoBehaviour:
       - rid: 384944980699906054
       - rid: 384944980699906055
       - rid: 384944980699906056
+      - rid: 4099837633889304657
     m_RuntimeSettings:
       m_List: []
-  m_AssetVersion: 16
+  m_AssetVersion: 18
   m_ObsoleteDefaultVolumeProfile: {fileID: 0}
   m_RenderingLayerNames:
   - Default
@@ -110,8 +111,8 @@ MonoBehaviour:
       data:
         m_Version: 0
         m_Generators:
-        - rid: 384944980699906057
         - rid: 384944980699906058
+        - rid: 384944980699906057
         m_GeometryVersion: 0
     - rid: 384944980699906049
       type: {class: SurfaceCacheRenderPipelineResourceSet, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
@@ -128,7 +129,7 @@ MonoBehaviour:
       type: {class: URPExposureSettings, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
       data:
         version: 1
-        m_UseExposure: 0
+        m_UseExposure: 1
     - rid: 384944980699906051
       type: {class: URPLightFalloffSettings, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
       data:
@@ -144,7 +145,7 @@ MonoBehaviour:
       type: {class: RenderingCapabilitiesSettings, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
       data:
         m_Version: 0
-        m_UseGlobalConstantBuffer: 0
+        m_UsePersistentGlobalConstantBuffer: 0
     - rid: 384944980699906054
       type: {class: SurfaceCacheRenderPipelineResourceSet, ns: UnityEngine.Rendering, asm: Unity.SurfaceCache.Runtime}
       data:
@@ -211,6 +212,15 @@ MonoBehaviour:
           - {r: 0.5, g: 0, b: 0.5, a: 1}
           - {r: 0.5, g: 0.5, b: 0.5, a: 1}
           - {r: 0, g: 0, b: 1, a: 1}
+    - rid: 4099837633889304657
+      type: {class: DynamicAmbientProbeResources, ns: UnityEngine.Rendering, asm: Unity.DynamicAmbientProbe.Runtime}
+      data:
+        m_Version: 1
+        m_ConvolutionShader: {fileID: 4800000, guid: d1ca76367e244b52973b2ff3dd72004e, type: 3}
+        m_PackedProbeCopyShader: {fileID: 7200000, guid: b145bdc644d145209f83058ac9d8c385, type: 3}
+        m_SkyBoxMesh: {fileID: 4300000, guid: 0529e6c5f6dea8c4a8c2835ed7de57cb, type: 2}
+        m_SixFaceSkyBoxMesh: {fileID: 4300000, guid: a80925ceebd011741b42509226cefc74, type: 2}
+        m_SolidColorShader: {fileID: 4800000, guid: 3765a7ac691541038de4d587b94ae768, type: 3}
     - rid: 5406026383943008256
       type: {class: WorldRenderPipelineResources, ns: UnityEngine.PathTracing.Core, asm: Unity.PathTracing.Runtime}
       data:

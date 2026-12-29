@@ -6,7 +6,8 @@ namespace RDTransport.Core
 	public sealed record Town(int Id, string Name, float X, float Y);
 	public sealed record Road(int From, int To, int Ticks, int Cost);
 	public enum CargoClass { Dry, Chilled }
-	public sealed record TruckType(string Name, int Capacity, int Price, bool Refrigerated = false, int TripPremium = 0)
+	/// <summary>A truck model. Speed and RoadCost are percentages of the Coastal Van; TripPremium is a fixed cost per trip.</summary>
+	public sealed record TruckType(string Name, int Capacity, int Price, bool Refrigerated = false, int TripPremium = 0, int Speed = 100, int RoadCost = 100)
 	{
 		public bool Supports(CargoClass cargo) => cargo == CargoClass.Dry || Refrigerated;
 	}
@@ -21,15 +22,17 @@ namespace RDTransport.Core
 		public const int Home = 0;
 		public const int BoxTruck = 1;
 		public const int Reefer = 2;
+		public const int SemiTrailer = 4;
+		public const int ReeferSemi = 7;
 
 		public static IReadOnlyList<Town> Towns { get; } = Array.AsReadOnly(new Town[]
 		{
-			new(0, "Alder Quay", .22f, .70f),
-			new(1, "North Weir", .25f, .26f),
-			new(2, "Ridge Junction", .48f, .46f),
-			new(3, "Foxbridge", .71f, .23f),
-			new(4, "Slateford", .79f, .57f),
-			new(5, "Saltmere", .65f, .82f)
+			new(0, "Alder Quay", .1719f, .6542f),
+			new(1, "North Weir", .2031f, .2417f),
+			new(2, "Ridge Junction", .4688f, .4381f),
+			new(3, "Foxbridge", .7422f, .2024f),
+			new(4, "Slateford", .8438f, .5363f),
+			new(5, "Saltmere", .6719f, .7524f)
 		});
 
 		public static IReadOnlyList<Road> Roads { get; } = Array.AsReadOnly(new Road[]
@@ -41,7 +44,14 @@ namespace RDTransport.Core
 
 		public static IReadOnlyList<TruckType> TruckTypes { get; } = Array.AsReadOnly(new TruckType[]
 		{
-			new("Coastal Van", 6, 0), new("Box Truck", 14, 850), new("Reefer", 12, 560, true, 20)
+			new("Coastal Van", 6, 0),
+			new("Box Truck", 14, 850, Speed: 90, RoadCost: 115),
+			new("Reefer", 12, 560, true, 20, 95),
+			new("Electric Truck", 10, 1400, Speed: 105, RoadCost: 50),
+			new("Semi Trailer", 26, 3200, Speed: 80, RoadCost: 150),
+			new("Express Van", 4, 420, Speed: 150, RoadCost: 110),
+			new("Flatbed Truck", 18, 1250, Speed: 80, RoadCost: 105),
+			new("Reefer Semi", 22, 2600, true, 45, 80, 140)
 		});
 
 		public static IReadOnlyList<Contract> Contracts { get; } = Array.AsReadOnly(new Contract[]

@@ -1,5 +1,9 @@
 # RD_Transport repository instructions
 
+## Task sequencing
+
+- If the next queued task is blocked by unmet documented dependencies or unavailable human/external input, leave it open and continue with the earliest open task whose documented dependencies are satisfied. Do not waive acceptance criteria or gates; return to blocked tasks when their blockers are cleared.
+
 ## Design and language
 
 - Use [docs/GDD.md](docs/GDD.md) as the source of truth for game design, scope, and implementation status. Update the
@@ -50,3 +54,30 @@
 - Cover routing, event ordering, cargo conservation, settlement idempotency, and reload behavior in focused EditMode
   tests. Use PlayMode tests for bootstrap, UI, or scene behavior where appropriate. Verify affected assemblies and
   changed scenes and report which checks ran.
+
+## Asset selection
+
+- First search the project for existing assets and use suitable ones. Only if none fits should you download free assets that match the project's needs and visual direction; verify from the authoritative source that the license permits commercial use, and retain required attribution and license records.
+
+## Check UnityTemplates first
+
+- Before writing reusable code (parsing, saves, settings, audio, input, navigation, UI helpers, timers, localization, startup, state machines, stats, wallet, inventory, quests, cameras and so on), look in the sibling `../UnityTemplates` for an existing module or kit. Scan `../UnityTemplates/Assets/UnityTemplates/Documentation/ModulesCatalog.md` (every package in one line with its dependencies), then read the module `README.md`.
+- Reuse or adapt a fitting module. Write own code only when nothing fits, and say why in the task report. Never copy or fork module sources into this project.
+- Link a module by adding its unit to `UnityTemplates.txt` and running `../UnityTemplates/Tools/Link-UnityTemplates.ps1` with Unity closed.
+
+## Tasks come from Tasks.md
+
+- Always take the next task from `Docs/Tasks.md` first. It is the single task list: keep new tasks there, not in other docs, and mark a task done there only after its acceptance criterion holds.
+
+## Task reports
+
+- Report task results in the chat reply only. Never create report, summary or status files for a task (for example `*_Report.md`, `*_SUMMARY.md`, `TASK_RESULT.md`).
+
+## Partial types
+
+- Do not use `partial` types. Allow `partial` only when a framework or source generator requires it (for example attributes or Unity/source-generated code); otherwise keep each type in one file.
+
+## No side branches
+
+- Commit directly to `master`. Do not create feature or task branches unless the user asks for one.
+- Do not create git worktrees either, unless the user asks for one.

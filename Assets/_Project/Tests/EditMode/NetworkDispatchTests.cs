@@ -55,7 +55,7 @@ namespace RDTransport.Tests
 			Assert.That(session.Dispatch(0, 0), Is.False);
 			Assert.That(session.Cash, Is.EqualTo(cash));
 			Assert.That(session.Status(0), Is.EqualTo(OrderStatus.Accepted));
-			Assert.That(DispatchSession.IsValid(session.Capture()), Is.True);
+			Assert.That(CompanySaveRules.IsValid(session.Capture()), Is.True);
 		}
 
 		[Test]
@@ -112,7 +112,7 @@ namespace RDTransport.Tests
 			Assert.That(session.Truck(1).Cargo(), Is.EqualTo(new[] { 0, 2 }));
 			Assert.That(session.DepotStock(DispatchSession.Ridge), Is.EqualTo((0, 4)));
 			Assert.That(session.Status(9), Is.EqualTo(OrderStatus.Accepted));
-			AdvanceTo(session, 11);
+			AdvanceTo(session, 13);
 			Assert.That(session.Status(0), Is.EqualTo(OrderStatus.AtDepot));
 			Assert.That(session.Status(2), Is.EqualTo(OrderStatus.Delivered));
 			Assert.That(session.Payout(0), Is.Zero);

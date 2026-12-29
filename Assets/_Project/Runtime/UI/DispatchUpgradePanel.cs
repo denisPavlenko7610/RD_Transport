@@ -109,7 +109,7 @@ namespace RDTransport.UI
 			private readonly Label _detail;
 			private readonly Label _price;
 			private readonly Button _buy;
-			private readonly VisualElement[] _pips = new VisualElement[DispatchSession.MaxUpgradeLevel];
+			private readonly VisualElement[] _pips = new VisualElement[UpgradeRules.MaxLevel];
 
 			internal Row(VisualElement parent, string icon, string name, Action buy)
 			{
@@ -129,7 +129,7 @@ namespace RDTransport.UI
 
 			internal void Set(UpgradeOffer offer, string unit)
 			{
-				bool max = offer.Level == DispatchSession.MaxUpgradeLevel;
+				bool max = offer.Level == UpgradeRules.MaxLevel;
 				_detail.text = max ? $"{offer.Current}{unit}" : $"{offer.Current} to {offer.Next}{unit}";
 				_price.text = max ? "MAX" : $"${offer.Price}";
 				_buy.SetEnabled(offer.Available);

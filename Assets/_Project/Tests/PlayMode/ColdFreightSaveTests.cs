@@ -49,18 +49,18 @@ namespace RDTransport.Tests
 				Assert.That(active.Truck(1).Line.nextDeparture, Is.EqualTo(16));
 				Assert.That(active.DepotStock(DispatchSession.Ridge, CargoClass.Chilled), Is.EqualTo((0, 4)));
 				Assert.That(active.DepotStock(DispatchSession.Ridge), Is.EqualTo((0, 0)));
-				AdvanceTo(active, 11);
+				AdvanceTo(active, 12);
 				await new CompanySave(directory).WriteAsync(active.Capture(), token);
 
 				DispatchSession queued = new(await new CompanySave(directory).LoadAsync(token));
 				Assert.That(queued.Status(Seafood), Is.EqualTo(OrderStatus.AtDepot));
-				Assert.That(queued.ReadyAt(Seafood), Is.EqualTo(14));
+				Assert.That(queued.ReadyAt(Seafood), Is.EqualTo(15));
 				Assert.That(queued.DepotStock(DispatchSession.Ridge, CargoClass.Chilled), Is.EqualTo((4, 0)));
 				Assert.That(queued.StopLine(1), Is.True);
-				AdvanceTo(queued, 14);
+				AdvanceTo(queued, 15);
 				Assert.That(queued.Dispatch(Seafood, 0), Is.False);
 				Assert.That(queued.Dispatch(Seafood, 1), Is.True);
-				AdvanceTo(queued, 24);
+				AdvanceTo(queued, 25);
 				Assert.That(queued.Payout(Seafood), Is.EqualTo(390));
 				Assert.That(queued.Cash, Is.EqualTo(750));
 			}

@@ -9,10 +9,9 @@ namespace RDTransport.UI
 	internal sealed class DispatchFleetStrip : VisualElement
 	{
 		private readonly DispatchSession _session;
-		private readonly Card[] _cards = new Card[Region.TruckTypes.Count];
-		private readonly Button[] _purchases = new Button[Region.TruckTypes.Count];
+		private readonly Card[] _cards = new Card[DispatchSession.MaxFleet];
 
-		internal DispatchFleetStrip(DispatchSession session, Action<int> select, Action<int> buy)
+		internal DispatchFleetStrip(DispatchSession session, Action<int> select, Action openShop)
 		{
 			_session = session;
 			AddToClassList("fleet-strip");
@@ -21,24 +20,19 @@ namespace RDTransport.UI
 			Ui.Icon(heading, "truck", "strip-icon");
 			Ui.Text(heading, "FLEET", "strip-label");
 
-			for (int index = 0; index < _cards.Length; index++)
-				_cards[index] = new Card(this, index, select);
-
-			for (int type = 1; type < _purchases.Length; type++)
+			ScrollView list = new(ScrollViewMode.Horizontal)
 			{
-				int value = type;
-				TruckType definition = Region.TruckTypes[type];
-				Button button = Ui.Btn(this, "buy-card", () => buy(value));
-				button.tooltip = definition.Refrigerated
-					? "Refrigerated. Carries dry and chilled freight."
-					: $"Carries {definition.Capacity} pallets of dry freight.";
-				Ui.Icon(button, "plus", "buy-plus");
-				VisualElement text = Ui.Div(button, "buy-text");
-				text.pickingMode = PickingMode.Ignore;
-				Ui.Text(text, $"Buy {definition.Name}", "buy-name");
-				Ui.Text(text, $"${definition.Price:N0} · {definition.Capacity} pallets", "buy-meta");
-				_purchases[type] = button;
-			}
+				horizontalScrollerVisibility = ScrollerVisibility.Hidden,
+				verticalScrollerVisibility = ScrollerVisibility.Hidden
+			};
+			list.AddToClassList("fleet-list");
+			Add(list);
+			for (int index = 0; index < _cards.Length; index++)
+				_cards[index] = new Card(list, index, select);
+
+			Button shop = Ui.Btn(this, "buy-card", openShop);
+			Ui.Icon(shop, "plus", "buy-plus");
+			Ui.Text(shop, "Truck shop", "buy-name");
 		}
 
 		internal void Refresh(int selected)
@@ -60,7 +54,7 @@ namespace RDTransport.UI
 				string place = truck.Driving
 					? $"To {Region.Towns[truck.stop].Name}"
 					: Region.Towns[truck.town].Name;
-				card.Capacity.text = DispatchSession.TruckCapacity(truck).ToString();
+				card.Capacity.text = UpgradeRules.TruckCapacity(truck).ToString();
 				card.Meta.text = place;
 				Ui.Show(card.Cold, type.Refrigerated);
 				Ui.Show(card.Line, truck.Line != null);
@@ -74,13 +68,6 @@ namespace RDTransport.UI
 					card.Departure = truck.departure;
 					card.Total = Mathf.Max(1, trip.Pickup.Ticks + trip.Delivery.Ticks);
 				}
-			}
-
-			for (int type = 1; type < _purchases.Length; type++)
-			{
-				Button purchase = _purchases[type];
-				Ui.Show(purchase, !_session.HasTruckType(type));
-				purchase.SetEnabled(_session.Cash >= Region.TruckTypes[type].Price);
 			}
 
 			Draw(0);
@@ -98,7 +85,7 @@ namespace RDTransport.UI
 		private sealed class Card
 		{
 			internal readonly Button Button;
-			internal readonly VisualElement Art;
+			internal readonly SpriteCell Art;
 			internal readonly Label Name;
 			internal readonly Label Meta;
 			internal readonly Label Capacity;

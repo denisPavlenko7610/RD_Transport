@@ -1,198 +1,327 @@
 # RD_Transport — Game Design Document
 
-**Status:** Playable dispatch prototype in `Assets/_Project/Scenes/Dispatch.unity`. Later gameplay is planned.
-Quantities, platform priorities, and timings are prototype assumptions.
-
-The first slice implements six towns, twelve authored offers, a starting van, a purchasable box truck, manual road
-dispatch, and a local company save. Select a town and accept an offer, then choose a vehicle and confirm the route.
-The preview shows the pickup leg, ETA, cost, and expected payout. A dispatched trip charges the combined road cost at
-confirmation and settles once at arrival. An offer's acceptance window closes at its delivery deadline and an accepted
-late delivery pays half. One in-game minute takes two real seconds at 1×. The game restores its saved clock and active
-trips on startup. Material actions trigger autosave. The dispatch chart uses a fixed landscape layout.
-
-The network slice adds the Ridge Junction depot. Select Ridge Junction after completing one delivery and spend
-$240 to open it. Alder Quay stores 16 pallets and Ridge Junction stores 12. For an accepted contract, cycle its
-routing between direct delivery and eligible depots. Reserve storage when the first trip departs. Each depot processes
-one order every three in-game minutes. A $20 handling fee is included in the first trip cost. A vehicle can collect
-the order once handling finishes. The order occupies storage until pickup and pays out at its final destination.
-
-A regular line uses the chosen vehicle's current town and the selected town as its two stops. It makes its first
-departure attempt on the next simulation minute, then follows the chosen interval. It unloads before loading, boards
-accepted freight by earliest deadline and then order ID, and checks both truck capacity and depot reservations for
-every shipment. Freight from the second stop fills the backhaul. Empty departures are optional. The line preview shows
-the next scheduled time, load count, cost, and expected payout, or why the trip will wait. Stopping a line leaves any
-active trip in progress.
-
-The cold-chain slice adds four chilled contracts and a 12-pallet reefer. The reefer costs $560 and adds $20 per trip,
-including empty trips. It can carry dry freight and is the only vehicle equipped for chilled freight. Install cold
-storage for $160 at an open depot. Alder Quay provides eight cold pallet spaces and Ridge Junction provides six.
-Cold reservations, stored cargo, and pending pickups use those spaces alone. Dry and chilled freight share each depot's
-handling queue. A direct delivery to a customer requires a reefer but no depot upgrade. Both manual dispatch and
-regular lines check vehicle compatibility and reserve cold space before committing to a transfer leg.
-
-The Upgrades panel has six independent tracks, each with two purchasable levels. Depot upgrades add four dry pallet
-spaces or three cold pallet spaces per level. Cold space requires installed refrigeration. A handling level cuts one
-minute from each newly queued shipment, from three minutes down to one. Earlier ready times stay in the queue.
-
-Each vehicle can independently gain two pallet spaces, 15 percentage points of road speed, or ten percentage points
-of road-cost savings per level. Road time and cost round up on each road segment. Reefer surcharges and depot handling
-fees retain their flat rates. Vehicle upgrades require a parked truck, including a truck waiting for its next regular
-departure. Manual quotes, scheduled quotes, and map motion use the same road timings. The second level costs twice as
-much as the first.
-
-Save format 4 stores all upgrade levels, refrigeration, the fleet, line assignments, next departures, cargo, and handling
-times. It reads formats 1–3 and initializes new upgrades to level zero while preserving active trips.
-
-Recurring offers and map zoom are future work.
+**Product:** a 2D logistics tycoon for Android phones, played in landscape, offline, single player.
+**Status:** the design below is the target. Section 2 lists what the current build does. Prices, capacities, and timings
+marked *start value* are tuning inputs that need a playtest. Work is ordered in [Tasks.md](Tasks.md).
 
 ## 1. Vision
 
-Build a regional freight carrier that grows from a single depot into a network of scheduled routes. The player's job is
-to decide which contracts their network can reliably serve, where freight should transfer, and how to make a vehicle
-earn money in both directions.
+Start with one van in a small harbor. Load goods in towns, fill every truck well, deliver, and reinvest in vehicles,
+depots, lines, and new towns. When a territory runs smoothly, buy passage to the next one, which looks and plays
+differently. The company keeps working while the app is closed.
 
-*Logis Tycoon Evolution* is the genre reference for map-based dispatch, freight collection and distribution, transfer
-hubs, fleet upgrades, and eventual air freight. RD_Transport takes place in an original coastal region with its own
-cities, clients, economy, and cartography. Its signature decisions come from standing routes, paid backhauls, and
-transfer capacity. The screens, text, map layout, and balance are authored for this project.
-[Reference description supplied by Macaron](https://www.thegreatapps.com/apps/logis-tycoon-evolution)
+The genre reference is *Logis Tycoon Evolution*: collecting freight from towns, working out what still fits, buying
+better trucks, and expanding across a map. The reference page this document used to cite no longer exists, so claims
+about that game come from the project owner's description. All names, maps, art, text, and balance here are original.
 
-**Target:** Offline single-player logistics tycoon. Prototype on desktop with a landscape map and target touch-friendly
-controls for Android. Use 5–15 minute sessions as a playtest target. A company run has regional milestones and can
-continue after the final milestone.
+### What makes this game its own
 
-## 2. Player loop
+1. **Towns grow from what you bring.** Each town wants specific goods for its next stage. Deliver them and it visibly
+   grows from village to town to city, with new buildings, more stock, and new goods.
+2. **The time of day matters.** Dawn, day, dusk, and night change demand and road conditions as well as the light.
+   Seafood sells best at dawn, and night roads are faster and quieter.
+3. **Loading is the puzzle.** Mixed loads share a limited number of pallet slots, and one trip can serve several stops.
+   The player always sees what is left in town, what is on board, and what still fits.
+4. **Territories stay connected.** An earlier territory keeps earning and exports goods that the next one needs.
 
-1. Read available contracts on the map. Compare freight volume, delivery window, payout, and pickup location.
-2. Preview a direct trip or an itinerary through a company hub. Inspect predicted arrival, available capacity, and trip
-   margin.
-3. Accept the order and manually dispatch a vehicle or assign freight to an existing scheduled route.
-4. Track vehicles and queues as the clock runs. Fill a return leg, redirect waiting freight, or adjust the next
-   departure when conditions change.
-5. Collect the result when the complete order reaches its destination. Reinvest cash in a vehicle, depot throughput, or
-   regional access.
+## 2. Current build
 
-**First 10 minutes:** Take a delivery from Alder Quay to North Weir, pick up a compatible return load, and compare the
-round-trip results. Unlock the Ridge Junction depot and see how transferring cargo there opens a contract a single truck
-cannot serve on time. Turn an established run into a scheduled line after demonstrating the manual flow.
+The playable prototype is `Assets/_Project/Scenes/Dispatch.unity`. It has:
 
-## 3. World and network
+- One fixed map with six towns, nine roads, sixteen authored contracts, and eight truck models in a shop.
+- A rendered Alder Coast map with pan, zoom, moving trucks in 16 directions, and four blended day phases.
+- Light, dark, and automatic interface themes.
+- Manual dispatch, a return-leg preview, two depots, transfers, cold storage, regular lines, and six upgrade tracks.
+- An integer simulation clock at one game minute per two real seconds, with pause, 1×, and 2×.
+- A versioned local save (format 4, reads 1–3) that restores active trips, lines, reservations, and upgrades.
+- English text only, written in code.
+- A landscape layout that still follows desktop proportions. The clock stops when the game closes.
 
-- The prototype's six towns have distinct industries and directional demand. Alder Quay ships packaged imports, North
-  Weir ships farm produce, and Ridge Junction connects the coast to inland towns. Towns can offer contracts without
-  hosting a company depot.
-- The map is a graph of towns, facilities, and transport links. Each link specifies mode, distance, travel time, cost,
-  and access requirements. Vehicles use existing infrastructure. Depot and airfield upgrades change the company's
-  capacity to use it.
-- A depot stages freight for transfer. Physical storage determines how much can wait. Handling slots and processing time
-  determine how fast freight can be received and dispatched. A transfer must fit both the timetable and the depot's
-  available capacity.
-- The route preview shows the itinerary, ETA, estimated operating cost, and blocking constraint. It uses the same travel
-  and handling rules as dispatch. Limit the prototype to one intermediate depot per shipment and use a stable tie-break
-  for equivalent routes.
+Current contract rules stay valid until a task replaces them. An offer's acceptance window closes at its deadline. A
+late delivery of an accepted order pays half. Road cost is charged at dispatch and payout settles once at arrival. Each
+order travels as one unit. A depot processes one order every three game minutes for a $20 fee. The first depot upgrade
+levels are defined in `UpgradeRules`, and prices in `DispatchSession`.
 
-## 4. Freight, dispatch, and automation
+Not built yet: town stock and partial loads, gameplay effects of the day phases, offline progress, territories,
+founding towns, paint, and vehicles of the other territories.
 
-Each order has a stable ID, origin, destination, cargo class, integer volume, pickup availability, deadline, and payout.
-Start with dry cargo and chilled cargo. Chilled freight requires a compatible vehicle and chilled storage at any
-transfer. Each prototype order travels as one unit.
+## 3. Player loop
 
-An order moves from offered to accepted, queued at origin, in transit, optionally waiting at a hub, then settled at its
-destination. An offer expires if its acceptance window closes. An accepted order delivered past its deadline still
-settles at a reduced payout. Before pickup, the player may cancel for a disclosed fee. In transit, the vehicle completes
-its current leg. At the next stop, the player can plan the remaining legs again.
+1. Look over the map. Badges show towns with stock waiting, idle vehicles, and growth goals that are close.
+2. Tap a town, choose a vehicle, and load goods until the truck is full or the stock runs out.
+3. Set one or more stops. The preview shows arrival, cost, income, and unsold remainder.
+4. Send the truck. Watch it drive on the map, or start another load.
+5. Turn a good trip into a regular line.
+6. Spend earnings on a vehicle, an upgrade, a depot, a town, or the next territory.
+7. Leave. On return, a summary shows what the company did.
 
-- **Manual dispatch:** Choose the assigned vehicle, stops, and freight. Validate mode, range, volume, cargo
-  compatibility, and target depot storage before committing. A vehicle belongs to one active trip at a time. Reserve
-  storage for incoming transfers when the relevant leg is dispatched. Release reservations on cancellation or arrival.
-- **Standing route:** A line has ordered stops, assigned vehicles, a departure interval, and a loading policy. At
-  departure, unload first, then take eligible reserved freight in earliest-deadline order, with order ID breaking ties.
-  Use free capacity for eligible backhauls. The player chooses whether to allow an empty departure. Otherwise it holds
-  until the next scheduled departure and shows the reason.
-- **Backhaul:** Return demand comes from local contracts. The departure preview shows the extra margin and any added
-  risk to the promised delivery window. A short wait to consolidate loads or a quick departure to protect a deadline
-  should each be viable in different circumstances.
-- **Disruptions after the prototype:** Announced road closures, demand surges, and airfield delays create rerouting
-  choices. Show affected contracts and revised ETAs, and give the player time to respond.
+A useful action should take under 30 seconds. A session should feel complete in 3–10 minutes.
 
-## 5. Economy and growth
+**First 10 minutes:** load the van in Alder Quay, sell in North Weir, and bring grain back. Hit the van's limit on a
+larger stock, buy the reefer or box truck, and set up the first line. See the first dusk and night. Close the app and
+return to earnings.
 
-- Use a single cash currency and integer amounts. Deduct operating costs when a leg departs, and charge handling when
-  the depot processes the freight. Display these costs even when a vehicle travels empty. Settle a contract once, at its
-  destination. Track reputation from on-time and late settlements to unlock clients and towns.
-- Prototype balance for one two-leg route. An on-time outward delivery pays 300, each road leg costs 80, and handling is
-  20 for the outward order. Returning empty leaves a margin of 120. A compatible backhaul paying 120 with 10 extra
-  handling raises the round-trip margin to 230. These are starting values for tuning, independent of progression
-  thresholds.
-- A small van serves short low-volume trips. A box truck consolidates dry cargo. A reefer unlocks chilled contracts with
-  a higher operating cost. Improvements specialize in capacity, efficiency, or travel speed. Increase depot storage and
-  handling separately so the player can buy the upgrade that removes the observed bottleneck.
-- Start with one depot and one vehicle. Open neighboring towns after demonstrating reliable delivery, then use a second
-  depot to serve multi-leg orders. In the next phase, aircraft connect eligible terminals over longer distances. They
-  trade higher trip costs and terminal handling time for faster line-haul service. Local trucks still perform pickup and
-  final delivery when the contract endpoints are outside the airport towns.
-- A cash shortage pauses departures the company cannot afford and shows the shortfall before dispatch. The prototype
-  starts with a funded operating reserve. Test a recovery contract for later builds if playtests show players can
-  exhaust cash without any remaining decision.
+## 4. Goods, stock, and loading
 
-## 6. Interface and presentation
+Every town has a stock of the goods it produces and a demand for goods it consumes. Both are whole pallets.
 
-Use an original 2D dispatch map styled as a coastal transport chart, with restrained terrain, readable town
-markers, and animated route lines. Use color and a separate icon or line pattern for each freight or route status. Keep
-movements legible at the region zoom level.
+- **Stock** grows at a fixed rate up to a cap. Taking goods lowers it at once. When stock is full, production waits.
+- **Demand** is how many pallets a town still buys at full price. After it is met, the price steps down for each extra
+  pallet, to a floor of 40% (*start value*). Demand recovers with time.
+- **Capacity** is the vehicle's pallet slots. One pallet uses one slot, except heavy goods.
+- **Amount to load** is limited by the smallest of stock left, free slots, and the player's choice. Fill takes the
+  largest amount allowed. The stepper changes it by one.
+- **Several stops** are allowed. The player assigns pallets to each stop, and the bar shows free slots after each one.
+- **Remainder** is always explicit: left in town, loaded, free, and unsold at the destination.
 
-The prototype pairs Kenney's pixel art for landmarks, trees, freight, and vehicles with a vector coastal chart. The
-source packs are [Tiny City](https://kenney.nl/assets/tiny-city), [Tiny Factory](https://kenney.nl/assets/tiny-factory),
-and [Pixel Vehicle Pack](https://kenney.nl/assets/pixel-vehicle-pack), all CC0 1.0. Interface icons come from
-[Lucide](https://lucide.dev) (ISC), rasterized to white 64 px textures that USS tints, and text uses
-[Barlow](https://fonts.google.com/specimen/Barlow) (SIL OFL 1.1). License notices sit beside each set under
-`Assets/_Project/Art` and `Assets/_Project/UI/Fonts`.
+Loading reserves the goods in one transaction, before the vehicle leaves. If any check fails, stock, cash, and cargo
+stay unchanged. Goods that do not sell stay on board and can go to another town.
 
-The dispatch console frames a large chart in dark ink. A top bar shows the brand, cash, the simulation clock, the speed
-control, and save status. A fleet strip under the chart selects the active vehicle and offers purchases. A side panel
-holds three tabs: Contracts (the town's board and the dispatch card), Network (depot storage and regular lines), and
-Upgrades. Town markers show how many contracts are waiting and flag the selected contract's destination. Toasts announce
-accepted contracts, dispatches, purchases, and deliveries, and the cash chip floats each balance change.
+**Example.** Alder Quay holds 18 pallets of imports. A box truck has 14 slots and already carries 4 pallets of tools.
+Filling with imports loads 10, leaves 8 in town, and leaves no free slot.
 
-| Surface               | Player task                                                                                        |
-|-----------------------|----------------------------------------------------------------------------------------------------|
-| Map and HUD           | Inspect towns, depots, and moving vehicles. View available cash, alerts, and pause/1×/2× controls. |
-| Contract board        | Filter by origin, deadline, cargo class, and feasibility. Compare payout and projected costs.      |
-| Dispatch preview      | Select a vehicle, inspect each leg, confirm capacity, and see the consequences before departure.   |
-| Depot and fleet views | Locate waiting orders, incoming reservations, idle vehicles, and upgrade candidates.               |
-| Line editor           | Pick stops, interval, vehicles, and empty-departure policy. Preview the next departure.            |
-| Results               | Explain delivery time, settlement, trip costs, unused capacity, and reputation changes.            |
+Each territory produces eight goods that no other territory makes. That gives 40 goods in total.
 
-Use tap or click to select a town, drag to pan, and pinch or wheel to zoom. Offer visible controls for critical actions,
-keyboard-friendly desktop navigation, readable text, reduced motion, and an independent audio volume setting. Keep
-player-facing strings localizable.
+| Territory | Unique goods | Handling |
+|---|---|---|
+| Alder Coast | Packaged imports, grain, tools, paper, salt, seafood, dairy, fresh produce | Seafood, dairy, produce: chilled |
+| Frostfjord | Lumber, wool, berries, skis, iron ore, ice blocks, herring barrels, stoves | Berries, ice, herring: chilled; ore: heavy |
+| Sunstone Canyon | Ceramics, copper ingots, oil, spices, dates, crystals, carpets, solar panels | Oil: liquid; copper: heavy; ceramics, crystals, solar panels: fragile |
+| Emerald Delta | Rice, bananas, coconuts, tea, silk, bamboo, pearls, lanterns | Bananas: chilled; lanterns: fragile |
+| Metro Bay | Glass, machine parts, electronics, medicine, robots, sofas, batteries, clothing | Medicine: chilled; glass, electronics: fragile; machine parts: heavy |
 
-## 7. Simulation and persistence
+Towns in a territory buy local goods from the start. Goods from other territories arrive through exports (section 6), sell
+for more, and are needed for the last growth stage of a town. A heavy pallet uses two slots, except in a vehicle built
+for heavy loads.
 
-- Use an integer simulation clock. Pause stops simulation time, including deadlines. The prototype clock also stops when
-  the game closes. Handle events due at the same tick in stable order, with arrivals and unloading before new
-  departures. A delivery completed on the deadline is on time.
-- Each accepted order has one current location at any moment. Queue and vehicle capacity calculations include existing
-  reservations. Validation occurs before a command mutates money, cargo, or reservations. A rejected command leaves
-  state unchanged.
-- Use authored catalogs for towns, vehicle definitions, freight classes, and contract templates. Store IDs and mutable
-  company state in a versioned save snapshot, including route assignments, reservations, clock, settlement IDs,
-  scheduled departures, and active trip stops and departure ticks. Derive arrival from the route and its departure
-  tick. Persist the local slot through `RD.Save` and restore in-flight jobs before resuming the clock. Save after
-  material transactions and at controlled intervals.
-- Compose startup and scene switching through `RD.Startup` and `RD.SceneFlow`, settings through `RD.Settings`, and reuse
-  Foundation primitives where needed. The engine-independent simulation owns all logistics rules. The data and
-  integration boundaries are defined in [AGENTS.md](../AGENTS.md).
+Chilled goods need a refrigerated vehicle and cold storage at a depot. Fragile goods lose part of their price on rough
+roads unless the vehicle has the suspension upgrade. Liquids need a tanker.
 
-## 8. Delivery plan and acceptance
+**Contracts** sit on top of free trade. They ask for an amount of one good by a deadline and pay a bonus. Several trips
+may fill one contract.
 
-| Phase                 | Scope                                                                                                                                 | Exit condition                                                                                                                                                    |
-|-----------------------|---------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| 1. Playable dispatch  | Six towns, one depot, van and box truck definitions, dry cargo, map, contract board, manual dispatch, clock, and saved company state. | A new player accepts and dispatches a valid order, sees the financial result, and can close and resume an active run without losing or duplicating cargo or cash. |
-| 2. Network management | Second depot, transfers, chilled cargo, reefer, backhauls, scheduled routes, and upgrades.                                            | One order transfers through a depot, automation respects dwell time and storage, and the player can compare loaded and empty return legs.                         |
-| 3. Regional expansion | Regional unlocks, airport terminals, air freight, road-to-air transfers, and announced disruptions.                                   | Air freight is preferable on some trips, road on others, and an interrupted chain offers a workable recovery path.                                                |
+## 5. Vehicles
 
-Prototype playtests should verify that players complete a first delivery within five minutes, understand a blocked
-dispatch without help, can compare the margin between two routes, and can identify a reason to open a second depot.
-Balance vehicle and depot costs after those sessions. Multiplayer, live services, and monetization are outside the
-prototype scope.
+A vehicle belongs to one territory and carries one trip at a time. The player may own several of one model, up to 12
+vehicles per territory (*start value*). The shop shows a large sprite,
+slots, speed, running cost, and which goods it can carry. Each territory sells its own models. There are 24 in total.
+All prices, slots, and roles are *start values*.
+
+| Territory | Vehicle | Slots | Price | Role |
+|---|---|---:|---:|---|
+| Alder Coast | Coastal Van | 6 | Owned at start | Small, quick loads |
+| | Reefer | 12 | $560 | Chilled goods |
+| | Box Truck | 14 | $850 | First bulk vehicle |
+| | Electric Truck | 10 | $1,400 | Low cost, quiet at night |
+| | Semi Trailer | 26 | $3,200 | Long dry routes |
+| | Express Van | 4 | $420 | The fastest truck, for tight deadlines |
+| | Flatbed Truck | 18 | $1,250 | Heavy dry loads, slow |
+| | Reefer Semi | 22 | $2,600 | Large chilled loads |
+| Frostfjord | Snowcat | 8 | $2,900 | Ignores snowfall; chilled |
+| | Logging Truck | 22 | $3,900 | Lumber and ore, heavy |
+| | Container Truck | 32 | $4,800 | Feeds stations and ports |
+| | Freight Train | 80 | $18,000 | Fixed line between stations |
+| Sunstone Canyon | Desert Pickup | 5 | $4,200 | Leaves the road for shortcuts; chilled |
+| | Tanker | 18 | $7,600 | Oil only |
+| | Mining Truck | 40 | $14,000 | Copper and ore, heavy, slow |
+| | Road Train | 72 | $26,000 | Three trailers, main roads only |
+| Emerald Delta | Cargo Tuk-tuk | 4 | $6,000 | Fast inside towns; chilled |
+| | River Barge | 60 | $24,000 | Cheap and slow on channels |
+| | Seaplane | 12 | $38,000 | Lands on any open water |
+| | Cargo Ship | 120 | $75,000 | Slow bulk between ports |
+| Metro Bay | Autonomous Pod | 10 | $30,000 | No running cost at night; chilled |
+| | Cargo Drone | 2 | $36,000 | Straight line, ignores roads |
+| | Cargo Tram | 48 | $90,000 | Ignores rush hour on its track |
+| | Cargo Plane | 30 | $160,000 | Between airfields and territories |
+
+Alder Coast models differ in speed and road cost, measured against the Coastal Van (*start values*). No model is better
+than another in every figure.
+
+| Vehicle | Speed | Road cost | Fixed cost per trip |
+|---|---:|---:|---:|
+| Coastal Van | 100% | 100% | — |
+| Express Van | 150% | 110% | — |
+| Electric Truck | 105% | 50% | — |
+| Reefer | 95% | 100% | $20 |
+| Box Truck | 90% | 115% | — |
+| Flatbed Truck | 80% | 105% | — |
+| Semi Trailer | 80% | 150% | — |
+| Reefer Semi | 80% | 140% | $45 |
+
+- A trip keeps the speed it had at departure. Trips from saves made before these figures keep their arrival.
+- Upgrades keep the current tracks: capacity, speed, and running cost. Suspension joins them for fragile goods.
+- Paint is cosmetic and free to change between six company colors.
+- Trains, ships, and planes need a station, port, or airfield at both ends. Trucks still do the first and last leg.
+- There is no fuel or repair chore. Wear and fuel are part of the running cost shown before departure.
+
+## 6. Map, towns, and territories
+
+### Map
+
+The map is larger than the screen. One finger pans, two fingers zoom between a territory view and a town view, and a
+double tap centers on a town or vehicle. Panning has inertia and stops at the territory edge. A follow button keeps the
+camera on a chosen vehicle. Zoom hides small labels before they overlap.
+
+### Growing and founding towns
+
+- A town has three stages: village, town, city. A stage needs a listed set of delivered goods. Growth raises stock caps
+  and demand and adds one good.
+- The player founds towns on prepared sites. A site shows its terrain bonus, price, and road cost before purchase.
+  Alder Coast starts with six towns and four sites (*start value*).
+- Founding costs cash and a starter delivery of lumber, tools, and produce. The town appears when that delivery arrives.
+- A founded town can be renamed. It cannot be removed.
+
+### Territories
+
+Each territory is its own map with its own art, goods, rule, and set of towns. Passage is a one-time purchase that opens
+after a milestone. Nothing is reset, and earlier territories keep running.
+
+| # | Territory | Look | New rule | Passage (*start value*) | Milestone |
+|---|---|---|---|---:|---|
+| 1 | Alder Coast | Green coast, cliffs, firs, turquoise sea | Learn loading, lines, and depots | Start | — |
+| 2 | Frostfjord | Snow, dark fjord, red timber houses, long bridge | Snowfall slows roads; rail unlocks | $15,000 | One city on Alder Coast |
+| 3 | Sunstone Canyon | Red mesas, cacti, pale stone towns | Heat doubles chilled running cost by day; liquids | $60,000 | 2 active rail lines |
+| 4 | Emerald Delta | Jungle islands, lagoons, palms | Bridges and ferries limit roads; ships unlock | $180,000 | 3 cities in total |
+| 5 | Metro Bay | Glass towers and islands around a bay | Rush hours at dawn and dusk; air freight | $500,000 | 1 ship line and 5 cities |
+
+Goods move between territories through one export office per territory, on a fixed schedule. This keeps each map a
+separate simulation with a single, ordered exchange point.
+
+## 7. Time, day and night, and offline progress
+
+The simulation runs on whole game minutes. At 1×, one game minute takes two real seconds, so a full day takes 48 real
+minutes. Speeds are pause, 1×, and 2×. A new company starts on day 1 at 08:00.
+
+| Phase | Hours | Effect (*start values*) |
+|---|---|---|
+| Dawn | 05:00–08:00 | Seafood and dairy pay 20% more |
+| Day | 08:00–18:00 | Normal rules |
+| Dusk | 18:00–21:00 | Town demand recovers twice as fast |
+| Night | 21:00–05:00 | Roads are 15% faster; towns do not restock |
+
+Light and color blend over 30 game minutes. A trip uses the road speed that applied at its departure, so its quoted
+arrival never changes.
+
+**While the app is closed** Android may stop it at any time, so the game does not depend on a background process:
+
+1. On pause or exit, save the snapshot and the UTC time.
+2. On return, advance the same simulation by the elapsed time at 1×, up to 8 real hours (*start value*).
+3. Trips in progress finish, lines keep running, and towns restock. The game never accepts contracts, buys anything, or
+   founds towns for the player.
+4. Contract deadlines pause while the app is closed, so leaving never causes a penalty.
+5. Show a summary with income, costs, deliveries, and anything that stopped, with its reason.
+
+If the device clock moved backward, credit zero time. If it moved far forward, the cap limits the gain. Optional local
+notifications report a finished long trip or a stopped line. Ask for notification permission only when the player turns
+them on.
+
+## 8. Economy
+
+- One currency, whole amounts. Income comes from selling goods, contract bonuses, and exports.
+- Costs are road legs, depot handling, and vehicle running cost. All appear before departure, including empty legs.
+- Early purchases should arrive every few minutes, then every session. A territory's passage should cost roughly three
+  times its most expensive ordinary purchase.
+- If the player owns a vehicle, has less cash than the cheapest trip, and has nothing in transit, one local
+  delivery is offered with its road cost prepaid. The company can always recover.
+- Keep the round-trip lesson from the prototype: an outward load alone earns a little, and a good return load earns
+  clearly more.
+
+There are no ads or purchases in the current scope.
+
+## 9. Art direction
+
+The game is **2D**. The camera is orthographic and the world consists of sprites. There is no 3D scene at runtime.
+
+- **Look:** a hand-built miniature with rich natural color, layered cliffs, foam at the shore, soft shadows, and
+  believable materials. It keeps the cheerful shapes of the approved first concept and moves closer to real objects.
+- **View:** one fixed angle, looking down at 45°. Sprites may be painted or pre-rendered from 3D sources. All use that
+  angle and light from the upper left.
+- **Terrain:** one pre-rendered picture per territory and day phase, with terrain, roads, trees, and towns. Roads are
+  exported as center lines with it. Vehicles, routes, and labels are drawn above.
+- **Scale:** 32 px of the map picture equal one world unit, about 4 m. Trucks are drawn about twice as large as houses to
+  stay readable. Sprite cells are square, the pivot is the cell center, and the shadow is part of the sprite.
+- **Trees:** each territory has at least two species with several sizes and tints. Alder Coast keeps the firs.
+- **Towns:** paved ground, clear roof colors, mid-rise blocks in the center, houses at the edge, and one landmark that
+  tells towns apart (crane, silos, water tower, church, factory, salt piles). Each growth stage changes the outline.
+- **Vehicles:** 16 directions on the map, plus a large three-quarter sprite for the shop. Paint is a tint mask.
+- **Goods:** every good is one sprite of real objects on a wooden pallet. A pallet equals one slot, so the picture explains
+  the rule. It must be recognizable at 40 dp without text.
+- **Roads:** every town has a paved roundabout with a planted island, and all its roads join it through a flared entry.
+  Harbors and depots connect with their own short road. No road ends at a sharp corner or in open ground.
+- **Whites:** no large area is pure white. Snow, foam, roofs, and panels use tinted off-whites, so labels stay the brightest
+  element.
+- **Day and night:** every territory has all four phases. Each phase is a render of the same scene, and the pictures
+  cross-fade. Night is dark blue, and towns and headlights are the main light sources. Windows and lamps
+  belong to the render, so the map needs no 2D lights at runtime.
+
+The concept canvas is [RD Transport design options](https://claude.ai/artifact/KNG5abe95z7feDoAuhD8vm). It is a visual
+target, not a source of rules.
+
+Map, vehicle, and goods art is our own, rendered with `Tools/MapRenderer`. Third-party art: [Lucide](https://lucide.dev) icons (ISC),
+and [Barlow](https://fonts.google.com/specimen/Barlow) (SIL OFL 1.1). License notices sit beside each set.
+
+## 10. Interface
+
+Landscape only, in both landscape rotations. Design at 915 × 412 dp (20:9) and check 16:9 and tablets.
+
+- The map fills the screen. Panels cover at most 45% of the width, so the selected town stays visible.
+- Keep controls out of display cutouts and gesture areas. Put frequent actions near the left and right thumbs.
+- Touch targets are at least 48 dp with 8 dp between them. Body text is at least 14 sp and nothing is below 12 sp.
+- The Android back gesture closes the top panel, then asks before leaving the game.
+- Offer light, dark, and automatic themes. Automatic uses the light theme at dawn and by day, and the dark theme at dusk
+  and night. Both themes share layout and component names and differ only in color variables.
+- Do not rely on color alone. Provide reduced motion, separate sound and music volume, and localizable text.
+
+| Screen | Purpose |
+|---|---|
+| Map | Cash, clock with day phase, speed, vehicles, alerts, and town markers |
+| Loading | Town stock, truck slots, remaining space, stops, and trip result |
+| Trucks | Owned vehicles, shop, upgrades, and paint |
+| Lines | Stops, load rule, interval, next departure, and stop reason |
+| Town | Growth goal, demand, stock, depot, and upgrades |
+| Territories | Locked and open maps, milestone, price, and what is new there |
+| Settings | Theme, language, music, and sound |
+| Return summary | Offline earnings, deliveries, and stopped lines |
+
+### Languages
+
+Ship 13 languages: English, Simplified Chinese, Spanish, Brazilian Portuguese, German, French, Italian, Polish, Russian,
+Turkish, Japanese, Korean, and Indonesian.
+
+- Text lives in `Assets/_Project/Localization/Strings.csv`, one row per key and one column per locale. The file holds the
+  names of goods, vehicles, territories, and the main interface text. The first translations were machine written and need
+  a native review before release.
+- On first launch, use the device language when it is supported, otherwise English. The choice in Settings wins after that.
+- Never build sentences from fragments. Use numbered placeholders, and phrase text so that it needs no plural forms.
+- Leave 40% extra width for text. Long labels wrap or shrink to 12 sp, and are never cut.
+- Chinese, Japanese, and Korean need fallback fonts. Interface fonts must cover Polish, Turkish, and Cyrillic letters.
+
+## 11. Simulation and saves
+
+- `Core` owns the rules and has no Unity dependency. Rendering, frame rate, and offline catch-up do not change results.
+- The same command list and elapsed time must give the same state whether simulated live or in one catch-up.
+- Order at one tick: arrivals, unloading and sales, restock, handling, loading, then departures. Ties use stable IDs.
+- Every pallet is in exactly one place: town stock, depot, vehicle, or delivered. Reservations count as used space.
+- Commands check everything first and then change state. Settlements are recorded by ID and apply once.
+- Saves hold catalog IDs and mutable state, one block per territory. Save after purchases, departures, and arrivals, and
+  on application pause.
+- New save formats must read format 4. Existing contracts, cash, vehicles, lines, and upgrades move to Alder Coast.
+- `RD.Startup`, `RD.SceneFlow`, `RD.Settings`, and `RD.Save` provide boot, scenes, preferences, and storage. Assembly
+  boundaries are defined in [AGENTS.md](../AGENTS.md).
+
+**Android budget:** 60 fps with 40 moving vehicles on a mid-range phone, 30 fps as a battery option, under 700 MB of
+memory, and an eight-hour catch-up in under two seconds. Load one territory's art at a time. These are targets to
+measure on a device.
+
+## 12. Phases and exit conditions
+
+| Phase | Scope | Exit condition |
+|---|---|---|
+| 1. Phone foundation | Android landscape layout, pan and zoom, new Alder Coast art | A new player finds a town, loads, and sends a truck by touch without help |
+| 2. Goods and loading | Stock, demand, partial loads, several stops, goods art | Players can say how much is left in town and in the truck before sending |
+| 3. Living world | Day phases, offline progress, return summary | Live and offline runs of equal length give the same result |
+| 4. Fleet and towns | New trucks, shop, paint, town growth, founding | Two playtesters choose different fleets and can explain why |
+| 5. Territories | Passage, Frostfjord with rail, exports | Players keep Alder Coast running after moving on |
+| 6. More territories | Canyon, Delta, Metro Bay, ships, planes | Each territory changes how players plan, not only how it looks |
+
+Multiplayer, live services, and monetization are outside the current scope.

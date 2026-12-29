@@ -373,7 +373,7 @@ namespace RDTransport.UI
 
 				VisualElement badge = Ui.Div(Button, "cargo-badge");
 				badge.pickingMode = PickingMode.Ignore;
-				badge.Add(DispatchArt.Tile("crate"));
+				badge.Add(DispatchArt.Good(id));
 
 				VisualElement main = Ui.Div(Button, "contract-main");
 				main.pickingMode = PickingMode.Ignore;

@@ -1,0 +1,8 @@
+{
+  "name": "RDTransport.Editor",
+  "rootNamespace": "RDTransport.Editor",
+  "references": [],
+  "includePlatforms": [
+    "Editor"
+  ]
+}

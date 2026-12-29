@@ -12,9 +12,12 @@ namespace RDTransport.UI
 
 		private readonly DispatchSession _session;
 		private readonly Action _save;
+		private readonly DispatchTheme _theme;
+		private readonly Action<ThemeChoice> _themeChanged;
 		private readonly DispatchTopBar _top;
 		private readonly DispatchMap _map;
 		private readonly DispatchFleetStrip _fleet;
+		private readonly TruckShop _shop;
 		private readonly DispatchContractPanel _contracts;
 		private readonly DispatchNetworkPanel _network;
 		private readonly DispatchUpgradePanel _upgrades;
@@ -27,13 +30,16 @@ namespace RDTransport.UI
 		private int _order = 0;
 		private int _truck;
 
-		public DispatchScreen(VisualElement root, DispatchSession session, Action save, Action<int> setSpeed)
+		public DispatchScreen(VisualElement root, DispatchSession session, Action save, Action<int> setSpeed,
+			ThemeChoice theme = ThemeChoice.Automatic, Action<ThemeChoice> themeChanged = null)
 		{
 			_session = session;
 			_save = save;
+			_theme = new DispatchTheme(root, theme);
+			_themeChanged = themeChanged;
 
 			VisualElement shell = Ui.Div(root, "shell");
-			_top = new DispatchTopBar(session, save, setSpeed);
+			_top = new DispatchTopBar(session, save, setSpeed, theme, SetTheme);
 			shell.Add(_top);
 
 			VisualElement body = Ui.Div(shell, "body");
@@ -43,7 +49,7 @@ namespace RDTransport.UI
 			BuildOverlays();
 			_map.Add(_toasts);
 
-			_fleet = new DispatchFleetStrip(session, SelectTruck, BuyTruck);
+			_fleet = new DispatchFleetStrip(session, SelectTruck, OpenShop);
 			stage.Add(_fleet);
 
 			VisualElement side = Ui.Div(body, "side");
@@ -73,6 +79,9 @@ namespace RDTransport.UI
 			for (int index = 0; index < _statuses.Length; index++)
 				_statuses[index] = session.Status(index);
 
+			_shop = new TruckShop(session, BuyTruck);
+			root.Add(_shop);
+
 			SelectTab(0);
 			Refresh();
 		}
@@ -92,13 +101,16 @@ namespace RDTransport.UI
 		/// <summary>Opens a side tab: 0 Contracts, 1 Network, 2 Upgrades.</summary>
 		public void ShowTab(int index) => SelectTab(Math.Clamp(index, 0, TabNames.Length - 1));
 
+		public void OpenShop() => _shop.Open();
+		public void CloseShop() => _shop.Close();
+
 		public void ShowTown(int town) => SelectTown(town);
 		public void ShowOrder(int order) => SelectOrder(order);
 		public void ShowTruck(int truck) => SelectTruck(truck);
 
 		public void DrawVehicles(float fraction)
 		{
-			_map.DrawVehicles(fraction);
+			_map.Draw(fraction);
 			_fleet.Draw(fraction);
 		}
 
@@ -108,8 +120,10 @@ namespace RDTransport.UI
 				_town = _session.BoardTown(_order);
 
 			AnnounceDeliveries();
+			_theme.Apply(_session.Tick);
 			_top.Refresh();
 			_fleet.Refresh(_truck);
+			_shop.Refresh();
 
 			Array.Clear(_waiting, 0, _waiting.Length);
 			foreach (Contract contract in Region.Contracts)
@@ -125,6 +139,14 @@ namespace RDTransport.UI
 			_network.Refresh(_town, _truck);
 			_upgrades.Refresh(_town, _truck);
 			_map.ShowRoute(_town, quote);
+		}
+
+		public void SetTheme(ThemeChoice choice)
+		{
+			_theme.Choice = choice;
+			_theme.Apply(_session.Tick);
+			_top.ShowTheme(choice);
+			_themeChanged?.Invoke(choice);
 		}
 
 		private void AnnounceDeliveries()
@@ -196,8 +218,6 @@ namespace RDTransport.UI
 			LegendItem(legend, "swatch swatch-pickup", null, "Empty pickup leg");
 			LegendItem(legend, null, "warehouse", "Depot");
 			LegendItem(legend, null, "snowflake", "Cold storage");
-
-			Ui.Text(_map, "N", "compass-n").pickingMode = PickingMode.Ignore;
 		}
 
 		private static void LegendItem(VisualElement legend, string swatch, string icon, string text)
@@ -212,6 +232,6 @@ namespace RDTransport.UI
 			Ui.Text(item, text, "legend-text");
 		}
 
-		internal static string TimeText(int tick) => $"D{1 + tick / 1440}  {tick / 60 % 24:00}:{tick % 60:00}";
+		internal static string TimeText(int tick) => $"D{DayClock.Day(tick)}  {DayClock.MinuteOfDay(tick) / 60:00}:{DayClock.MinuteOfDay(tick) % 60:00}";
 	}
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using RDTransport.Core;
+using static RDTransport.Application.UpgradeRules;
 
 namespace RDTransport.Application
 {
@@ -27,15 +28,17 @@ namespace RDTransport.Application
 		}
 	}
 
-	public sealed partial class DispatchSession
+	public sealed class DispatchSession
 	{
 		public const int MaxTick = 1_000_000;
 		public const int Ridge = 2;
 		public const int DepotPrice = 240;
 		public const int ColdStoragePrice = 160;
-		public const int HandlingTicks = 3;
 		public const int HandlingFee = 20;
-		private const int NoTown = -1;
+		public const int MaxFleet = 12;
+		public const int MinInterval = 5;
+		public const int MaxInterval = 60;
+		internal const int NoTown = -1;
 
 		private readonly CompanySnapshot _state;
 		private readonly Contract[] _loadingOrder;
@@ -43,13 +46,14 @@ namespace RDTransport.Application
 		public int Tick => _state.tick;
 		public int Cash => _state.cash;
 		public int TruckCount => _state.trucks.Length;
-		public bool HasTruckType(int type) => Array.Exists(_state.trucks, truck => truck.type == type);
+		public int CountTrucks(int type) => _state.trucks.Count(truck => truck.type == type);
+		public bool CanBuyTruck(int type) => type > 0 && type < Region.TruckTypes.Count && TruckCount < MaxFleet && Cash >= Region.TruckTypes[type].Price;
 		public bool RidgeOpen => _state.ridgeDepot;
 		public bool CanOpenRidge => !RidgeOpen && Cash >= DepotPrice && Array.IndexOf(_state.orders, OrderStatus.Delivered) >= 0;
 
 		public DispatchSession(CompanySnapshot snapshot)
 		{
-			if (!IsValid(snapshot))
+			if (!CompanySaveRules.IsValid(snapshot))
 				throw new ArgumentException("Company snapshot is invalid.", nameof(snapshot));
 
 			_state = snapshot.Copy();
@@ -116,7 +120,7 @@ namespace RDTransport.Application
 
 		public bool BuyTruck(int type)
 		{
-			if (type <= 0 || type >= Region.TruckTypes.Count || HasTruckType(type) || Cash < Region.TruckTypes[type].Price)
+			if (!CanBuyTruck(type))
 				return false;
 
 			TruckSnapshot[] fleet = new TruckSnapshot[TruckCount + 1];
@@ -204,6 +208,131 @@ namespace RDTransport.Application
 			}
 
 			return (stored, reserved);
+		}
+
+		public UpgradeOffer DepotOffer(int town, DepotUpgrade kind)
+		{
+			DepotLevels levels = DepotLevelsAt(_state, town);
+			bool open = HasDepot(town);
+			bool available = open && (kind != DepotUpgrade.ColdStorage || HasColdStorage(town));
+			int dry = StorageCapacity(town, CargoClass.Dry);
+			int cold = StorageCapacity(town, CargoClass.Chilled);
+			int handling = HandlingTime(levels.handling);
+			return kind switch
+			{
+				DepotUpgrade.DryStorage => Offer(levels.dry, dry, dry + DryPalletsPerLevel, 140, available),
+				DepotUpgrade.ColdStorage => Offer(levels.cold, cold, cold + ColdPalletsPerLevel, 170, available),
+				DepotUpgrade.Handling => Offer(levels.handling, handling, handling - 1, 180, available),
+				_ => throw new ArgumentOutOfRangeException(nameof(kind))
+			};
+		}
+
+		public UpgradeOffer TruckOffer(int index, TruckUpgrade kind)
+		{
+			TruckSnapshot truck = _state.trucks[index];
+			int capacity = TruckCapacity(truck);
+			int speed = SpeedPercent(truck.type, truck.upgrades.speed);
+			int nextSpeed = SpeedPercent(truck.type, truck.upgrades.speed + 1);
+			int economy = RoadCostPercent(truck.type, truck.upgrades.economy);
+			int nextEconomy = RoadCostPercent(truck.type, truck.upgrades.economy + 1);
+			bool parked = !truck.Driving;
+			return kind switch
+			{
+				TruckUpgrade.Capacity => Offer(truck.upgrades.capacity, capacity, capacity + TruckPalletsPerLevel, 140, parked),
+				TruckUpgrade.Speed => Offer(truck.upgrades.speed, speed, nextSpeed, 150, parked),
+				TruckUpgrade.Economy => Offer(truck.upgrades.economy, economy, nextEconomy, 130, parked),
+				_ => throw new ArgumentOutOfRangeException(nameof(kind))
+			};
+		}
+
+		public bool UpgradeDepot(int town, DepotUpgrade kind)
+		{
+			UpgradeOffer offer = DepotOffer(town, kind);
+			if (!offer.Available)
+				return false;
+
+			DepotLevels levels = DepotLevelsAt(_state, town);
+			switch (kind)
+			{
+				case DepotUpgrade.DryStorage: levels.dry++; break;
+				case DepotUpgrade.ColdStorage: levels.cold++; break;
+				case DepotUpgrade.Handling: levels.handling++; break;
+			}
+
+			if (town == Ridge)
+				_state.ridgeUpgrades = levels;
+			else
+				_state.alderUpgrades = levels;
+
+			_state.cash -= offer.Price;
+			return true;
+		}
+
+		public bool UpgradeTruck(int index, TruckUpgrade kind)
+		{
+			UpgradeOffer offer = TruckOffer(index, kind);
+			if (!offer.Available)
+				return false;
+
+			TruckSnapshot truck = _state.trucks[index];
+			switch (kind)
+			{
+				case TruckUpgrade.Capacity: truck.upgrades.capacity++; break;
+				case TruckUpgrade.Speed: truck.upgrades.speed++; break;
+				case TruckUpgrade.Economy: truck.upgrades.economy++; break;
+			}
+
+			_state.cash -= offer.Price;
+			return true;
+		}
+
+		private UpgradeOffer Offer(int level, int current, int next, int basePrice, bool eligible)
+		{
+			int price = basePrice * (level + 1);
+			return new UpgradeOffer(level, current, next, price, eligible && level < MaxLevel && Cash >= price);
+		}
+
+		public bool StartLine(int truck, int destination, int interval, bool allowEmpty)
+		{
+			TruckSnapshot vehicle = _state.trucks[truck];
+			if (vehicle.Driving || vehicle.Line != null || !CompanySaveRules.ValidTown(destination) || destination == vehicle.town ||
+			    interval < MinInterval || interval > MaxInterval || Tick == MaxTick)
+				return false;
+
+			vehicle.line = new LineSnapshot
+			{
+				enabled = true,
+				first = vehicle.town,
+				second = destination,
+				interval = interval,
+				allowEmpty = allowEmpty,
+				nextDeparture = Tick + 1
+			};
+			return true;
+		}
+
+		public bool StopLine(int truck)
+		{
+			TruckSnapshot vehicle = _state.trucks[truck];
+			if (vehicle.Line == null)
+				return false;
+
+			vehicle.line = new LineSnapshot();
+			return true;
+		}
+
+		public (DispatchQuote Quote, int Loads, LineStatus Status) PreviewLine(int truck)
+		{
+			TruckSnapshot vehicle = _state.trucks[truck];
+			if (vehicle.Driving)
+				return (null, 0, LineStatus.TruckBusy);
+
+			LineSnapshot line = vehicle.Line;
+			if (line == null)
+				return (null, 0, LineStatus.Scheduled);
+
+			(DispatchQuote quote, List<int> loads, LineStatus status) = PlanLine(vehicle, line.nextDeparture);
+			return (quote, loads.Count, status);
 		}
 
 		public DispatchQuote Quote(int order, int truck)
@@ -305,10 +434,107 @@ namespace RDTransport.Application
 				truck.order = -1;
 				truck.extraOrders = Array.Empty<int>();
 				truck.departure = 0;
+				truck.tripSpeed = 0;
 				changed = true;
 			}
 
 			return changed;
+		}
+
+		private bool RunLines()
+		{
+			bool changed = false;
+			foreach (TruckSnapshot truck in _state.trucks)
+			{
+				LineSnapshot line = truck.Line;
+				if (line == null || line.nextDeparture > Tick)
+					continue;
+
+				line.nextDeparture += line.interval;
+				changed = true;
+				if (truck.Driving)
+				{
+					line.status = LineStatus.TruckBusy;
+					continue;
+				}
+
+				(DispatchQuote quote, List<int> loads, LineStatus status) = PlanLine(truck, Tick);
+				line.status = status;
+				if (status == LineStatus.Departed)
+					Depart(truck, truck.town, quote, loads);
+			}
+
+			return changed;
+		}
+
+		private (DispatchQuote Quote, List<int> Loads, LineStatus Status) PlanLine(TruckSnapshot truck, int departure)
+		{
+			int destination = truck.line.OtherStop(truck.town);
+			TruckType type = Region.TruckTypes[truck.type];
+			int capacity = TruckCapacity(truck);
+			int dryStorage = FreeStorage(destination, CargoClass.Dry);
+			int coldStorage = FreeStorage(destination, CargoClass.Chilled);
+			List<int> loads = new();
+			int budget = Cash - RouteFor(truck, truck.town, destination).Cost - type.TripPremium;
+			LineStatus blocked = LineStatus.NoFreight;
+
+			foreach (Contract contract in _loadingOrder)
+			{
+				int order = contract.Id;
+				OrderStatus status = Status(order);
+				if ((status != OrderStatus.Accepted && status != OrderStatus.AtDepot) ||
+				    BoardTown(order) != truck.town || NextStop(order) != destination ||
+				    ReadyAt(order) > departure || contract.Volume > capacity)
+					continue;
+
+				if (!type.Supports(contract.CargoClass))
+				{
+					if (blocked == LineStatus.NoFreight)
+						blocked = LineStatus.ReeferRequired;
+
+					continue;
+				}
+
+				if (destination != contract.Destination)
+				{
+					bool chilled = contract.CargoClass == CargoClass.Chilled;
+					if (contract.Volume > (chilled ? coldStorage : dryStorage))
+					{
+						if (chilled && blocked == LineStatus.NoFreight)
+							blocked = LineStatus.ColdStorageFull;
+
+						continue;
+					}
+
+					if (budget < HandlingFee)
+					{
+						if (blocked == LineStatus.NoFreight)
+							blocked = LineStatus.NoCash;
+
+						continue;
+					}
+
+					if (chilled)
+						coldStorage -= contract.Volume;
+					else
+						dryStorage -= contract.Volume;
+
+					budget -= HandlingFee;
+				}
+
+				capacity -= contract.Volume;
+				loads.Add(order);
+			}
+
+			DispatchQuote quote = BuildQuote(truck, truck.town, destination, departure, loads);
+			if (PastClockLimit(quote))
+				return (quote, loads, LineStatus.ClockLimit);
+			if (Cash < quote.Cost)
+				return (quote, loads, LineStatus.NoCash);
+			if (loads.Count == 0 && !truck.line.allowEmpty)
+				return (quote, loads, blocked);
+
+			return (quote, loads, LineStatus.Departed);
 		}
 
 		private int NextHandlingSlot(int depot)
@@ -326,6 +552,7 @@ namespace RDTransport.Application
 		private void Depart(TruckSnapshot truck, int pickup, DispatchQuote quote, IReadOnlyList<int> orders)
 		{
 			_state.cash -= quote.Cost;
+			truck.tripSpeed = TripSpeed(truck);
 			truck.departure = Tick;
 			truck.pickup = pickup;
 			truck.stop = quote.Stop;
@@ -356,7 +583,7 @@ namespace RDTransport.Application
 			return StorageCapacity(town, cargo) - stored - reserved;
 		}
 
-		private static bool IsWaitingForPickup(TruckSnapshot truck, int town, int tick)
+		internal static bool IsWaitingForPickup(TruckSnapshot truck, int town, int tick)
 		{
 			return truck.pickup == town && truck.town != town &&
 			       tick < truck.departure + RouteFor(truck, truck.town, truck.pickup).Ticks;
@@ -384,11 +611,11 @@ namespace RDTransport.Application
 			return new DispatchQuote(empty, carrying, departure, handling, Region.TruckTypes[truck.type].TripPremium, payout);
 		}
 
-		private static bool IsOpenDepot(int town, bool ridgeOpen) => town == Region.Home || (town == Ridge && ridgeOpen);
-		private static bool IsColdOpen(int town, CompanySnapshot save)
+		private static int[] DirectOrders()
 		{
-			return town == Region.Home ? save.homeColdStorage : town == Ridge && save.ridgeDepot && save.ridgeColdStorage;
+			int[] values = new int[Region.Contracts.Count];
+			Array.Fill(values, NoTown);
+			return values;
 		}
-
 	}
 }
