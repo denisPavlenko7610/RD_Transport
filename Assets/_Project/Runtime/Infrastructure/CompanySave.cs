@@ -73,6 +73,16 @@ namespace RDTransport.Infrastructure
 			CompanySaveRules.UpgradeVersionTwo(snapshot);
 			CompanySaveRules.UpgradeVersionThree(snapshot);
 			CompanySaveRules.UpgradeVersionFour(snapshot);
+			// Status 5 was the clock-limit refusal in older saves.
+			if (snapshot?.trucks != null)
+			{
+				foreach (TruckSnapshot truck in snapshot.trucks)
+				{
+					if (truck?.line != null && (int)truck.line.status == 5)
+						truck.line.status = LineStatus.Scheduled;
+				}
+			}
+
 			if (!CompanySaveRules.IsValid(snapshot))
 				throw new InvalidSaveDataException("The company save has an unsupported version or invalid dispatch data.");
 		}

@@ -20,7 +20,7 @@ namespace RDTransport.UI
 
 		public ThemeChoice Choice { get; set; }
 
-		public void Apply(int tick) => _root.EnableInClassList(DarkClass, IsDark(Choice, DayClock.PhaseAt(tick)));
+		public void Apply(long tick) => _root.EnableInClassList(DarkClass, IsDark(Choice, DayClock.PhaseAt(tick)));
 
 		public static bool IsDark(ThemeChoice choice, DayPhase phase) => choice switch
 		{

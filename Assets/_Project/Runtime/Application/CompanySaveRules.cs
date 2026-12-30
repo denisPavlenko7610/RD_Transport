@@ -18,7 +18,7 @@ namespace RDTransport.Application
 			save.ridgeDepot = false;
 			save.via = new int[LegacyContractCount];
 			Array.Fill(save.via, NoTown);
-			save.readyAt = new int[LegacyContractCount];
+			save.readyAt = new long[LegacyContractCount];
 			if (save.trucks != null)
 			{
 				foreach (TruckSnapshot truck in save.trucks)
@@ -104,7 +104,7 @@ namespace RDTransport.Application
 		{
 			int count = Region.Contracts.Count;
 			if (save == null || save.version != CompanySnapshot.CurrentVersion || save.cash < 0 ||
-			    save.tick < 0 || save.tick > MaxTick || save.orders?.Length != count || save.payouts?.Length != count ||
+			    save.tick < 0 || save.orders?.Length != count || save.payouts?.Length != count ||
 			    save.via?.Length != count || save.readyAt?.Length != count || save.trucks == null ||
 			    save.trucks.Length < 1 || save.trucks.Length > MaxFleet ||
 			    save.coldOffersStart < 0 || save.coldOffersStart > save.tick || (save.ridgeColdStorage && !save.ridgeDepot) || !ValidDepotLevels(save) ||
@@ -221,9 +221,9 @@ namespace RDTransport.Application
 				volume += contract.Volume;
 			}
 
-			int arrival = truck.departure + RouteFor(truck, truck.town, truck.pickup).Ticks +
+			long arrival = truck.departure + RouteFor(truck, truck.town, truck.pickup).Ticks +
 			              RouteFor(truck, truck.pickup, truck.stop).Ticks;
-			return arrival > save.tick && arrival <= MaxTick && volume <= TruckCapacity(truck);
+			return arrival > save.tick && volume <= TruckCapacity(truck);
 		}
 
 		private static bool ValidCargo(TruckSnapshot truck)
@@ -247,7 +247,7 @@ namespace RDTransport.Application
 			return pallets <= TruckCapacity(truck);
 		}
 
-		private static bool ValidLine(TruckSnapshot truck, int tick)
+		private static bool ValidLine(TruckSnapshot truck, long tick)
 		{
 			LineSnapshot line = truck.Line;
 			return line == null || (ValidTown(line.first) && ValidTown(line.second) && line.first != line.second &&

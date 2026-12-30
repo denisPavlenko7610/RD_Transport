@@ -5,7 +5,7 @@ using RDTransport.Core;
 namespace RDTransport.Application
 {
 	public enum OrderStatus { Offered, Accepted, InTransit, Delivered, AtDepot }
-	public enum LineStatus { Scheduled, Departed, NoFreight, NoCash, TruckBusy, ClockLimit, ReeferRequired, ColdStorageFull }
+	public enum LineStatus { Scheduled, Departed, NoFreight, NoCash, TruckBusy, ReeferRequired = 6, ColdStorageFull }
 
 	[Serializable]
 	public sealed class CompanySnapshot
@@ -14,16 +14,16 @@ namespace RDTransport.Application
 		public const int StartingCash = 700;
 		public int version = CurrentVersion;
 		public int cash = StartingCash;
-		public int tick;
+		public long tick;
 		public OrderStatus[] orders;
 		public int[] payouts;
 		public TruckSnapshot[] trucks;
 		public bool ridgeDepot;
 		public bool homeColdStorage;
 		public bool ridgeColdStorage;
-		public int coldOffersStart;
+		public long coldOffersStart;
 		public int[] via;
-		public int[] readyAt;
+		public long[] readyAt;
 		public DepotLevels alderUpgrades;
 		public DepotLevels ridgeUpgrades;
 		public StockSnapshot[] stocks;
@@ -47,7 +47,7 @@ namespace RDTransport.Application
 				ridgeColdStorage = ridgeColdStorage,
 				coldOffersStart = coldOffersStart,
 				via = (int[])via.Clone(),
-				readyAt = (int[])readyAt.Clone(),
+				readyAt = (long[])readyAt.Clone(),
 				alderUpgrades = alderUpgrades,
 				ridgeUpgrades = ridgeUpgrades,
 				stocks = (StockSnapshot[])stocks.Clone(),
@@ -92,7 +92,7 @@ namespace RDTransport.Application
 		public int type;
 		public int town = Region.Home;
 		public int order = -1;
-		public int departure;
+		public long departure;
 		public int pickup = -1;
 		public int stop = -1;
 		public int tripSpeed;
@@ -133,7 +133,7 @@ namespace RDTransport.Application
 		public int second;
 		public int interval;
 		public bool allowEmpty;
-		public int nextDeparture;
+		public long nextDeparture;
 		public LineStatus status;
 
 		public int OtherStop(int town) => town == first ? second : first;

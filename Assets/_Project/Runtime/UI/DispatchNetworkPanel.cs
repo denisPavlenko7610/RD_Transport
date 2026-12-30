@@ -176,7 +176,7 @@ namespace RDTransport.UI
 			_manageText.text = setup ? "Start regular line" : "Stop regular line";
 			_manage.EnableInClassList("btn-primary", setup);
 			_manage.EnableInClassList("btn-danger", !setup);
-			_manage.SetEnabled(!setup || (!vehicle.Driving && town != vehicle.town && _session.Tick < DispatchSession.MaxTick));
+			_manage.SetEnabled(!setup || (!vehicle.Driving && town != vehicle.town));
 			_lineTitle.text = $"Regular line · {Region.TruckTypes[vehicle.type].Name}";
 
 			if (setup)
@@ -246,7 +246,6 @@ namespace RDTransport.UI
 			LineStatus.TruckBusy => "Vehicle en route",
 			LineStatus.NoFreight => "Will hold for eligible accepted freight",
 			LineStatus.NoCash => "Will hold for operating cash",
-			LineStatus.ClockLimit => "Clock limit reached",
 			LineStatus.ReeferRequired => "Will hold: waiting cargo needs a reefer",
 			LineStatus.ColdStorageFull => "Will hold: the destination lacks free cold storage",
 			_ => "Waiting for departure"

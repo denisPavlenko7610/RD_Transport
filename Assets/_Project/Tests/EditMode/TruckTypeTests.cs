@@ -51,7 +51,7 @@ namespace RDTransport.Tests
 
 			session.Accept(0);
 			Assert.That(session.Dispatch(0, 1), Is.True);
-			int arrival = session.ActiveTrip(session.Truck(1)).Arrival;
+			long arrival = session.ActiveTrip(session.Truck(1)).Arrival;
 			session.Advance();
 
 			DispatchSession restored = new(session.Capture());

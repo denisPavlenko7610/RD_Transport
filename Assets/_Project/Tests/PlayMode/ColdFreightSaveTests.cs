@@ -116,7 +116,7 @@ namespace RDTransport.Tests
 			pending.GetResult();
 		}
 
-		private static void AdvanceTo(DispatchSession session, int tick)
+		private static void AdvanceTo(DispatchSession session, long tick)
 		{
 			while (session.Tick < tick)
 				session.Advance();

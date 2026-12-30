@@ -71,6 +71,45 @@ namespace RDTransport.Tests
 			Assert.That(JsonUtility.ToJson(restored.Capture()), Is.EqualTo(JsonUtility.ToJson(session.Capture())));
 		}
 
+		[UnityTest]
+		public IEnumerator ClockCrossesInt32LimitAndRestoresActiveTrip()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.tick = int.MaxValue;
+			DispatchSession session = new(company);
+			session.Advance();
+			Assert.That(session.Tick, Is.EqualTo((long)int.MaxValue + 1));
+			Assert.That(session.SendTrade(0, 1, new Dictionary<int, int> { [0] = 1 }), Is.True);
+
+			string directory = Path.Combine(Path.GetTempPath(), "RDTransport-clock-" + Guid.NewGuid().ToString("N"));
+			try
+			{
+				CompanySave save = new(directory);
+				Awaitable.Awaiter write = save.WriteAsync(session.Capture(), CancellationToken.None).GetAwaiter();
+				while (!write.IsCompleted)
+					yield return null;
+				write.GetResult();
+
+				Awaitable<CompanySnapshot>.Awaiter read = save.LoadAsync(CancellationToken.None).GetAwaiter();
+				while (!read.IsCompleted)
+					yield return null;
+
+				DispatchSession restored = new(read.GetResult());
+				Assert.That(restored.Tick, Is.EqualTo(session.Tick));
+				Assert.That(restored.Truck(0).Driving, Is.True);
+				Assert.That(restored.Truck(0).departure, Is.EqualTo(session.Tick));
+				long arrival = restored.ActiveTrip(restored.Truck(0)).Arrival;
+				while (restored.Tick < arrival)
+					restored.Advance();
+				Assert.That(restored.Truck(0).Driving, Is.False);
+			}
+			finally
+			{
+				if (Directory.Exists(directory))
+					Directory.Delete(directory, true);
+			}
+		}
+
 		private static string OldSave(int version)
 		{
 			int orders = version < 3 ? 12 : 16;

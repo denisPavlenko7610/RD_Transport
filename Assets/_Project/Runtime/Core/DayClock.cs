@@ -14,14 +14,14 @@ namespace RDTransport.Core
 		private const int DuskStart = 18 * 60;
 		private const int NightStart = 21 * 60;
 
-		public static int Day(int tick) => 1 + (tick + StartMinute) / MinutesPerDay;
+		public static long Day(long tick) => 1 + tick / MinutesPerDay + (tick % MinutesPerDay + StartMinute) / MinutesPerDay;
 
-		public static int MinuteOfDay(int tick) => (tick + StartMinute) % MinutesPerDay;
+		public static int MinuteOfDay(long tick) => (int)((tick % MinutesPerDay + StartMinute) % MinutesPerDay);
 
-		public static DayPhase PhaseAt(int tick) => PhaseOf(MinuteOfDay(tick));
+		public static DayPhase PhaseAt(long tick) => PhaseOf(MinuteOfDay(tick));
 
 		/// <summary>Returns the light at a moment: the previous phase fades into the current one over the first minutes.</summary>
-		public static (DayPhase From, DayPhase To, float Blend) LightAt(int tick, float partialTick)
+		public static (DayPhase From, DayPhase To, float Blend) LightAt(long tick, float partialTick)
 		{
 			int minute = MinuteOfDay(tick);
 			DayPhase phase = PhaseOf(minute);

@@ -168,7 +168,7 @@ namespace RDTransport.UI
 			int via = _session.Via(_order);
 			Ui.Show(_via, via >= 0);
 			_via.text = via >= 0 ? $"via {Region.Towns[via].Name}" : "";
-			int deadline = _session.Deadline(_order);
+			long deadline = _session.Deadline(_order);
 			string due = DispatchScreen.TimeText(deadline);
 			string freight = contract.CargoClass == CargoClass.Chilled ? "Chilled" : "Dry";
 

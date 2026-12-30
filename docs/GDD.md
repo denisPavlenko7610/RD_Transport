@@ -32,7 +32,7 @@ The playable prototype is `Assets/_Project/Scenes/Dispatch.unity`. It has:
 - A rendered Alder Coast map with pan, zoom, moving trucks in 16 directions, and four blended day phases.
 - Light, dark, and automatic interface themes.
 - Manual dispatch, a return-leg preview, two depots, transfers, cold storage, regular lines, and six upgrade tracks.
-- An integer simulation clock at one game minute per two real seconds, with pause, 1×, and 2×.
+- A 64-bit simulation clock at one game minute per two real seconds, with pause, 1×, and 2×.
 - A versioned local save (format 5, reads 1–4) that restores active trips, lines, reservations, upgrades, town stock, demand,
   and traded cargo.
 - Free trade on the Trade page: town stock, partial and mixed loads, demand prices, and unsold goods on board.

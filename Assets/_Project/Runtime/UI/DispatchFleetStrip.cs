@@ -94,7 +94,7 @@ namespace RDTransport.UI
 			internal readonly VisualElement Cold;
 			internal readonly Label Line;
 			internal readonly ProgressBar Progress;
-			internal int Departure;
+			internal long Departure;
 			internal int Total;
 
 			internal Card(VisualElement parent, int index, Action<int> select)

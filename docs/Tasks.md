@@ -283,7 +283,7 @@ is blocked.
 
 Found by reading the code against the GDD; no test was run. Reproduce a defect with a failing test before fixing it.
 
-- [ ] `Opus / Astra` **T36 Remove the clock limit.** `DispatchSession.MaxTick` is 1,000,000: about 23 days of play at
+- [x] `Opus / Astra` **T36 Remove the clock limit.** `DispatchSession.MaxTick` is 1,000,000: about 23 days of play at
   1×, or about 70 full offline returns after T14. Then `Advance` does nothing and every dispatch is refused for ever.
   Decision: use 64-bit ticks and drop the limit, `PastClockLimit` and `LineStatus.ClockLimit`.
   - Depends on: T09.

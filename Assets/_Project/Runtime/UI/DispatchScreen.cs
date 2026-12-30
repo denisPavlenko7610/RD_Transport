@@ -323,6 +323,6 @@ namespace RDTransport.UI
 			Ui.Text(item, text, "legend-text");
 		}
 
-		internal static string TimeText(int tick) => $"D{DayClock.Day(tick)}  {DayClock.MinuteOfDay(tick) / 60:00}:{DayClock.MinuteOfDay(tick) % 60:00}";
+		internal static string TimeText(long tick) => $"D{DayClock.Day(tick)}  {DayClock.MinuteOfDay(tick) / 60:00}:{DayClock.MinuteOfDay(tick) % 60:00}";
 	}
 }
