@@ -245,7 +245,9 @@ them on.
 - Early purchases should arrive every few minutes, then every session. A territory's passage should cost roughly three
   times its most expensive ordinary purchase.
 - If the player owns a vehicle, has less cash than the cheapest trip, and has nothing in transit, one local
-  delivery is offered with its road cost prepaid. The company can always recover.
+  delivery is offered with the road cost and trip premium prepaid. The cheapest trip compatible with the idle fleet's assigned lines is
+  selected, with ties resolved by fleet order and then destination ID. It pays $100 once on arrival. The delivery
+  leaves existing cargo aboard without selling it.
 - On Alder Coast, back-and-forth trade with the Coastal Van earns money on every route. Every other truck beats all cheaper
   trucks on at least one route, and no truck or route is best everywhere. `BalanceTests` checks this.
 - Keep the round-trip lesson from the prototype: an outward load alone earns a little, and a good return load earns

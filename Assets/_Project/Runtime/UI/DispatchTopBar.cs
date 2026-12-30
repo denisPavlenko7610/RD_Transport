@@ -1,5 +1,6 @@
 using System;
 using RDTransport.Application;
+using RDTransport.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -16,6 +17,7 @@ namespace RDTransport.UI
 
 		private readonly DispatchSession _session;
 		private readonly Label _cash;
+		private readonly Button _prepaid;
 		private readonly Label _time;
 		private readonly Label _delta;
 		private readonly VisualElement _cashChip;
@@ -28,7 +30,7 @@ namespace RDTransport.UI
 		private readonly Button[] _speed = new Button[3];
 		private int _lastCash;
 
-		internal DispatchTopBar(DispatchSession session, Action save, Action<int> setSpeed, ThemeChoice theme, Action<ThemeChoice> setTheme)
+		internal DispatchTopBar(DispatchSession session, Action save, Action<int> setSpeed, ThemeChoice theme, Action<ThemeChoice> setTheme, Action sendPrepaid)
 		{
 			_session = session;
 			_lastCash = session.Cash;
@@ -42,6 +44,9 @@ namespace RDTransport.UI
 			Ui.Text(names, "Coastal freight dispatch", "brand-sub");
 
 			Ui.Div(this, "grow");
+
+			_prepaid = Ui.Btn(this, "btn-ghost", sendPrepaid);
+			_prepaid.name = "prepaid-delivery";
 
 			_cashChip = Chip(this, "coins", "CASH", "chip-cash", out _cash);
 			_delta = Ui.Text(null, "", "cash-delta");
@@ -81,6 +86,14 @@ namespace RDTransport.UI
 
 		internal void Refresh()
 		{
+						(int truck, DispatchQuote quote) = _session.PrepaidDelivery();
+			Ui.Show(_prepaid, quote != null);
+			if (quote != null)
+			{
+				_prepaid.text = $"Prepaid delivery ? ${quote.Payout}";
+				_prepaid.tooltip = $"{Region.TruckTypes[_session.Truck(truck).type].Name} to {Region.Towns[quote.Stop].Name} ? road cost covered";
+			}
+
 			int cash = _session.Cash;
 			_cash.text = $"${cash:N0}";
 			_time.text = DispatchScreen.TimeText(_session.Tick);

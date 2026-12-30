@@ -44,6 +44,8 @@ namespace RDTransport.Application
 		private readonly TownMarkets _markets;
 		private readonly Queue<TradeSale> _sales = new();
 
+		public const int PrepaidDeliveryPayout = 100;
+
 		public long Tick => _state.tick;
 		public int Cash => _state.cash;
 		public int TruckCount => _state.trucks.Length;
@@ -304,6 +306,52 @@ namespace RDTransport.Application
 			return new UpgradeOffer(level, current, next, price, eligible && level < MaxLevel && Cash >= price);
 		}
 
+		public (int Truck, DispatchQuote Quote) PrepaidDelivery()
+		{
+			if (_state.trucks.Any(truck => truck.Driving))
+				return (-1, null);
+
+			int selected = -1;
+			DispatchQuote cheapest = null;
+			for (int index = 0; index < TruckCount; index++)
+			{
+				TruckSnapshot truck = _state.trucks[index];
+				for (int stop = 0; stop < Region.Towns.Count; stop++)
+				{
+					if (stop == truck.town)
+						continue;
+
+					DispatchQuote quote = BuildQuote(truck, truck.town, stop, Tick, Array.Empty<int>());
+					if (quote.Cost <= Cash)
+						return (-1, null);
+
+					if ((truck.Line == null || truck.Line.OtherStop(truck.town) == stop) &&
+					    (cheapest == null || quote.Cost < cheapest.Cost))
+					{
+						selected = index;
+						cheapest = quote;
+					}
+				}
+			}
+
+			return (selected, cheapest == null ? null : WithPrepayment(cheapest, Tick));
+		}
+
+		public bool SendPrepaidDelivery()
+		{
+			(int index, DispatchQuote quote) = PrepaidDelivery();
+			if (quote == null)
+				return false;
+
+			TruckSnapshot truck = _state.trucks[index];
+			Depart(truck, truck.town, quote, Array.Empty<int>());
+			truck.prepaidDelivery = true;
+			return true;
+		}
+
+		private static DispatchQuote WithPrepayment(DispatchQuote quote, long departure) =>
+			new(quote.Pickup, quote.Delivery with { Cost = 0 }, departure, 0, 0, PrepaidDeliveryPayout);
+
 		public bool StartLine(int truck, int destination, int interval, bool allowEmpty)
 		{
 			TruckSnapshot vehicle = _state.trucks[truck];
@@ -485,7 +533,7 @@ namespace RDTransport.Application
 		public int ExpectedSale(int truck)
 		{
 			TruckSnapshot vehicle = _state.trucks[truck];
-			if (!vehicle.Driving)
+			if (!vehicle.Driving || vehicle.prepaidDelivery)
 				return 0;
 
 			long arrival = ActiveTrip(vehicle).Arrival;
@@ -546,7 +594,7 @@ namespace RDTransport.Application
 			for (int index = 0; index < TruckCount; index++)
 			{
 				TruckSnapshot other = _state.trucks[index];
-				if (index == truck || other.stop != town)
+				if (index == truck || other.prepaidDelivery || other.stop != town)
 					continue;
 
 				foreach (CargoSnapshot lot in other.cargo)
@@ -602,7 +650,8 @@ namespace RDTransport.Application
 
 		public DispatchQuote ActiveTrip(TruckSnapshot truck)
 		{
-			return BuildQuote(truck, truck.pickup, truck.stop, truck.departure, truck.Cargo());
+			DispatchQuote quote = BuildQuote(truck, truck.pickup, truck.stop, truck.departure, truck.Cargo());
+			return truck.prepaidDelivery ? WithPrepayment(quote, truck.departure) : quote;
 		}
 
 		public bool Advance()
@@ -644,7 +693,16 @@ namespace RDTransport.Application
 					_state.orders[order] = OrderStatus.Delivered;
 				}
 
-				SellCargo(index);
+				if (truck.prepaidDelivery)
+				{
+					_state.cash += PrepaidDeliveryPayout;
+					truck.prepaidDelivery = false;
+				}
+				else
+				{
+					SellCargo(index);
+				}
+
 				truck.town = truck.stop;
 				truck.stop = NoTown;
 				truck.pickup = NoTown;

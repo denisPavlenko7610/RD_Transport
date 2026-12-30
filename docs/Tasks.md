@@ -73,7 +73,7 @@ Luna is for easier tasks. GPT Terra (pictures and computer use) suits `Sonnet / 
 |---|---|
 | `Junie Lite / Luna` | None |
 | `Sonnet / Sol` | T02, T06, T10, T11, T12, T15, T17, T19, T24, T25, T26, T27, T29, T30, T37–T38, T41, T44–T56, T58, T68–T74, T76–T83, T86–T104, T106–T107, T109–T116, T118–T128, T130–T133, T135–T144, T147–T148, T150, T152–T165, T169–T170, T173–T186, T190–T191, T194–T207, T211–T212, T215–T228, T232–T233, T235–T246, T248–T250, T252–T255 |
-| `Opus / Astra` | T13, T14, T18, T20, T21, T22, T23, T36, T39–T40, T42–T43, T75, T84, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
+| `Opus / Astra` | T13, T14, T18, T20, T21, T22, T23, T36, T40, T42–T43, T75, T84, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
 | `Owner` | T31, T256, T257 |
 
 <a id="queue"></a>
@@ -298,7 +298,7 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   without the latest changes.
   - Depends on: T35.
   - Accept: a PlayMode test with a storage that always fails reaches quit after one confirmation.
-- [ ] `Opus / Astra` **T39 Prepaid local delivery.** GDD section 8 promises that a company can always recover, but
+- [x] **T39 Prepaid local delivery.** GDD section 8 promises that a company can always recover, but
   nothing implements it: with less cash than the cheapest trip and no vehicle on the road the game is stuck. Offer one
   local delivery with its road cost prepaid.
   - Depends on: T07.

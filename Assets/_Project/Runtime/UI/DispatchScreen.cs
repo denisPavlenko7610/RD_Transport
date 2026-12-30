@@ -46,7 +46,7 @@ namespace RDTransport.UI
 			_themeChanged = themeChanged;
 
 			VisualElement shell = Ui.Div(root, "shell");
-			_top = new DispatchTopBar(session, save, setSpeed, theme, SetTheme);
+			_top = new DispatchTopBar(session, save, setSpeed, theme, SetTheme, SendPrepaidDelivery);
 			shell.Add(_top);
 
 			VisualElement body = Ui.Div(shell, "body");
@@ -284,6 +284,12 @@ namespace RDTransport.UI
 			_truck = _session.TruckCount - 1;
 			_toasts.Show("truck", $"New vehicle: {Region.TruckTypes[type].Name}", "good");
 			SaveAndRefresh();
+		}
+
+		private void SendPrepaidDelivery()
+		{
+			if (_session.SendPrepaidDelivery())
+				SaveAndRefresh();
 		}
 
 		private void SaveAndRefresh()

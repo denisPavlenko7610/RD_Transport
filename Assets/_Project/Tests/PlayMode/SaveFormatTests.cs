@@ -110,6 +110,28 @@ namespace RDTransport.Tests
 			}
 		}
 
+		[UnityTest]
+		public IEnumerator PrepaidDeliveryPaysOnceAcrossReload()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.cash = 0;
+			DispatchSession session = new(company);
+			Assert.That(session.SendPrepaidDelivery(), Is.True);
+
+			CompanySnapshot loaded = null;
+			yield return Load(JsonUtility.ToJson(session.Capture()), snapshot => loaded = snapshot);
+			DispatchSession restored = new(loaded);
+			Assert.That(restored.SendPrepaidDelivery(), Is.False);
+			while (restored.Truck(0).Driving)
+				restored.Advance();
+
+			Assert.That(restored.Cash, Is.EqualTo(DispatchSession.PrepaidDeliveryPayout));
+			yield return Load(JsonUtility.ToJson(restored.Capture()), snapshot => loaded = snapshot);
+			DispatchSession settled = new(loaded);
+			settled.Advance();
+			Assert.That(settled.Cash, Is.EqualTo(DispatchSession.PrepaidDeliveryPayout));
+		}
+
 		private static string OldSave(int version)
 		{
 			int orders = version < 3 ? 12 : 16;

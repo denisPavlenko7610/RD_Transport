@@ -188,7 +188,10 @@ namespace RDTransport.Application
 				return false;
 
 			if (!truck.Driving)
-				return truck.stop == NoTown && truck.pickup == NoTown && truck.order == -1 && truck.departure == 0 && truck.tripSpeed == 0;
+				return !truck.prepaidDelivery && truck.stop == NoTown && truck.pickup == NoTown && truck.order == -1 && truck.departure == 0 && truck.tripSpeed == 0;
+
+			if (truck.prepaidDelivery && (truck.order != -1 || index != Array.FindIndex(save.trucks, item => item is { prepaidDelivery: true })))
+				return false;
 
 			if (!ValidTown(truck.pickup) || !ValidTown(truck.stop) || truck.pickup == truck.stop ||
 			    truck.departure < 0 || truck.departure > save.tick || (truck.order == -1 && truck.pickup != truck.town))

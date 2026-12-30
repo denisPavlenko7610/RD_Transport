@@ -14,6 +14,48 @@ namespace RDTransport.Tests
 		private const int Seafood = 5;
 
 		[Test]
+		public void LosingCompaniesCanAlwaysRunOnePrepaidDelivery()
+		{
+			System.Random random = new(39);
+			for (int attempt = 0; attempt < 200; attempt++)
+			{
+				CompanySnapshot company = DispatchSession.NewCompany();
+				company.trucks[0].town = random.Next(Region.Towns.Count);
+				company.trucks = company.trucks.Append(new TruckSnapshot
+				{
+					type = random.Next(1, Region.TruckTypes.Count),
+					town = random.Next(Region.Towns.Count)
+				}).ToArray();
+				int fare = company.trucks.Min(truck =>
+				{
+					TruckType type = Region.TruckTypes[truck.type];
+					return Region.Towns.Where(town => town.Id != truck.town)
+						.Min(town => Region.FindRoute(truck.town, town.Id, type.Speed, type.RoadCost).Cost + type.TripPremium);
+				});
+				company.cash = fare;
+				Assert.That(new DispatchSession(company).SendPrepaidDelivery(), Is.False);
+
+				int initialCash = random.Next(fare);
+				company.cash = initialCash;
+				DispatchSession session = new(company);
+				(int truck, DispatchQuote quote) = session.PrepaidDelivery();
+				Assert.That(quote, Is.Not.Null);
+				Assert.That(quote.Cost, Is.Zero);
+				Assert.That(session.SendPrepaidDelivery(), Is.True);
+				Assert.That(session.Cash, Is.EqualTo(initialCash));
+				Assert.That(session.Truck(truck).Driving, Is.True);
+				Assert.That(session.SendPrepaidDelivery(), Is.False);
+				while (session.Tick < quote.Arrival)
+					session.Advance();
+
+				Assert.That(session.Cash, Is.EqualTo(initialCash + DispatchSession.PrepaidDeliveryPayout));
+				Assert.That(session.SendPrepaidDelivery(), Is.False);
+				session.Advance();
+				Assert.That(session.Cash, Is.EqualTo(initialCash + DispatchSession.PrepaidDeliveryPayout));
+			}
+		}
+
+		[Test]
 		public void TradeTripTakesStockChargesTheRoadAndSellsAtThePreviewedPrice()
 		{
 			DispatchSession session = new(DispatchSession.NewCompany());
