@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using NUnit.Framework;
 using RDTransport.Application;
+using RDTransport.Core;
 using RDTransport.Infrastructure;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -26,6 +27,7 @@ namespace RDTransport.Tests
 			yield return Load(OldSave(version), snapshot => loaded = snapshot);
 
 			Assert.That(loaded.version, Is.EqualTo(5));
+			Assert.That(loaded.territoryId, Is.EqualTo(Region.AlderCoast));
 			DispatchSession session = new(loaded);
 			Assert.That(session.Tick, Is.EqualTo(5));
 			Assert.That(session.Cash, Is.EqualTo(620));

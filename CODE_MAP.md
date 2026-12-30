@@ -11,6 +11,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
   - `CargoClass` — dry or chilled freight.
   - `Route` — stops, time, and cost of a path.
   - `Region` — towns, roads, vehicles, contracts, and deterministic route search.
+- `RegionCatalog.cs` ? `RegionCatalog` and its authoring records, stable keys, legacy indices, and road connectivity validation.
 - `TownStock.cs` — `Production`, `TownStock`, whole pallets a town makes, up to a cap.
 - `TownDemand.cs` — `Consumption`, `TownDemand`, price steps, floor, sales, and recovery.
 - `CargoHold.cs` — `LoadResult`, `CargoLot`, `CargoHold`, mixed loads, stops, and unsold goods on board.
@@ -36,6 +37,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 
 ### Infrastructure (`Runtime/Infrastructure`, `RDTransport.Infrastructure`)
 - `CompanySave.cs` — `CompanySave`, loads, migrates, validates, and writes the company through `RD.Save`.
+- `RegionCatalogAsset.cs` ? `RegionCatalogAsset`, loads the Alder Coast catalog from `Settings/Resources/AlderCoastCatalog.json`.
 
 ### UI (`Runtime/UI`, `RDTransport.UI`): UI Toolkit views
 - `DispatchScreen.cs` — `DispatchScreen`, composes the screen and refreshes its parts.

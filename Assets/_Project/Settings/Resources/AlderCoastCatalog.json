@@ -1,0 +1,50 @@
+{
+  "territoryId": "alder-coast",
+  "towns": [
+    {"legacyId": 0, "id": "alder-quay", "name": "Alder Quay", "x": 0.1719, "y": 0.6542},
+    {"legacyId": 1, "id": "north-weir", "name": "North Weir", "x": 0.2031, "y": 0.2417},
+    {"legacyId": 2, "id": "ridge-junction", "name": "Ridge Junction", "x": 0.4688, "y": 0.4381},
+    {"legacyId": 3, "id": "foxbridge", "name": "Foxbridge", "x": 0.7422, "y": 0.2024},
+    {"legacyId": 4, "id": "slateford", "name": "Slateford", "x": 0.8438, "y": 0.5363},
+    {"legacyId": 5, "id": "saltmere", "name": "Saltmere", "x": 0.6719, "y": 0.7524}
+  ],
+  "roads": [
+    {"id": "alder-quay--north-weir", "fromTown": "alder-quay", "toTown": "north-weir", "ticks": 12, "cost": 80},
+    {"id": "alder-quay--ridge-junction", "fromTown": "alder-quay", "toTown": "ridge-junction", "ticks": 10, "cost": 65},
+    {"id": "north-weir--ridge-junction", "fromTown": "north-weir", "toTown": "ridge-junction", "ticks": 9, "cost": 55},
+    {"id": "north-weir--foxbridge", "fromTown": "north-weir", "toTown": "foxbridge", "ticks": 17, "cost": 105},
+    {"id": "ridge-junction--foxbridge", "fromTown": "ridge-junction", "toTown": "foxbridge", "ticks": 11, "cost": 70},
+    {"id": "ridge-junction--slateford", "fromTown": "ridge-junction", "toTown": "slateford", "ticks": 13, "cost": 85},
+    {"id": "ridge-junction--saltmere", "fromTown": "ridge-junction", "toTown": "saltmere", "ticks": 13, "cost": 85},
+    {"id": "foxbridge--slateford", "fromTown": "foxbridge", "toTown": "slateford", "ticks": 10, "cost": 65},
+    {"id": "slateford--saltmere", "fromTown": "slateford", "toTown": "saltmere", "ticks": 9, "cost": 55}
+  ],
+  "trucks": [
+    {"legacyId": 0, "id": "coastal-van", "name": "Coastal Van", "capacity": 6, "price": 250, "refrigerated": false, "tripPremium": 0, "speed": 100, "roadCost": 100},
+    {"legacyId": 1, "id": "box-truck", "name": "Box Truck", "capacity": 14, "price": 850, "refrigerated": false, "tripPremium": 0, "speed": 90, "roadCost": 115},
+    {"legacyId": 2, "id": "reefer", "name": "Reefer", "capacity": 12, "price": 560, "refrigerated": true, "tripPremium": 20, "speed": 95, "roadCost": 100},
+    {"legacyId": 3, "id": "electric-truck", "name": "Electric Truck", "capacity": 10, "price": 1400, "refrigerated": false, "tripPremium": 0, "speed": 105, "roadCost": 50},
+    {"legacyId": 4, "id": "semi-trailer", "name": "Semi Trailer", "capacity": 26, "price": 3200, "refrigerated": false, "tripPremium": 0, "speed": 80, "roadCost": 150},
+    {"legacyId": 5, "id": "express-van", "name": "Express Van", "capacity": 5, "price": 420, "refrigerated": false, "tripPremium": 0, "speed": 170, "roadCost": 90},
+    {"legacyId": 6, "id": "flatbed-truck", "name": "Flatbed Truck", "capacity": 18, "price": 1250, "refrigerated": false, "tripPremium": 0, "speed": 80, "roadCost": 105},
+    {"legacyId": 7, "id": "reefer-semi", "name": "Reefer Semi", "capacity": 22, "price": 2600, "refrigerated": true, "tripPremium": 45, "speed": 80, "roadCost": 140}
+  ],
+  "contracts": [
+    {"legacyId": 0, "id": "packaged-imports-alder-quay-north-weir", "origin": "alder-quay", "destination": "north-weir", "cargo": "Packaged imports", "volume": 4, "payout": 300, "deadline": 45, "chilled": false},
+    {"legacyId": 1, "id": "grain-sacks-north-weir-alder-quay", "origin": "north-weir", "destination": "alder-quay", "cargo": "Grain sacks", "volume": 3, "payout": 180, "deadline": 80, "chilled": false},
+    {"legacyId": 2, "id": "workshop-tools-alder-quay-ridge-junction", "origin": "alder-quay", "destination": "ridge-junction", "cargo": "Workshop tools", "volume": 5, "payout": 255, "deadline": 100, "chilled": false},
+    {"legacyId": 3, "id": "machine-parts-ridge-junction-slateford", "origin": "ridge-junction", "destination": "slateford", "cargo": "Machine parts", "volume": 6, "payout": 270, "deadline": 130, "chilled": false},
+    {"legacyId": 4, "id": "ceramics-slateford-saltmere", "origin": "slateford", "destination": "saltmere", "cargo": "Ceramics", "volume": 5, "payout": 215, "deadline": 160, "chilled": false},
+    {"legacyId": 5, "id": "salt-pallets-saltmere-alder-quay", "origin": "saltmere", "destination": "alder-quay", "cargo": "Salt pallets", "volume": 6, "payout": 345, "deadline": 185, "chilled": false},
+    {"legacyId": 6, "id": "bagged-oats-north-weir-foxbridge", "origin": "north-weir", "destination": "foxbridge", "cargo": "Bagged oats", "volume": 4, "payout": 300, "deadline": 210, "chilled": false},
+    {"legacyId": 7, "id": "paper-rolls-foxbridge-ridge-junction", "origin": "foxbridge", "destination": "ridge-junction", "cargo": "Paper rolls", "volume": 5, "payout": 235, "deadline": 240, "chilled": false},
+    {"legacyId": 8, "id": "hardware-ridge-junction-north-weir", "origin": "ridge-junction", "destination": "north-weir", "cargo": "Hardware", "volume": 4, "payout": 200, "deadline": 270, "chilled": false},
+    {"legacyId": 9, "id": "bulk-imports-alder-quay-slateford", "origin": "alder-quay", "destination": "slateford", "cargo": "Bulk imports", "volume": 11, "payout": 480, "deadline": 300, "chilled": false},
+    {"legacyId": 10, "id": "glass-crates-slateford-foxbridge", "origin": "slateford", "destination": "foxbridge", "cargo": "Glass crates", "volume": 10, "payout": 350, "deadline": 330, "chilled": false},
+    {"legacyId": 11, "id": "packing-stock-foxbridge-saltmere", "origin": "foxbridge", "destination": "saltmere", "cargo": "Packing stock", "volume": 12, "payout": 420, "deadline": 360, "chilled": false},
+    {"legacyId": 12, "id": "chilled-seafood-alder-quay-north-weir", "origin": "alder-quay", "destination": "north-weir", "cargo": "Chilled seafood", "volume": 4, "payout": 390, "deadline": 150, "chilled": true},
+    {"legacyId": 13, "id": "fresh-dairy-north-weir-alder-quay", "origin": "north-weir", "destination": "alder-quay", "cargo": "Fresh dairy", "volume": 4, "payout": 345, "deadline": 210, "chilled": true},
+    {"legacyId": 14, "id": "chilled-produce-alder-quay-slateford", "origin": "alder-quay", "destination": "slateford", "cargo": "Chilled produce", "volume": 5, "payout": 505, "deadline": 265, "chilled": true},
+    {"legacyId": 15, "id": "cultured-dairy-slateford-alder-quay", "origin": "slateford", "destination": "alder-quay", "cargo": "Cultured dairy", "volume": 5, "payout": 490, "deadline": 320, "chilled": true}
+  ]
+}

@@ -5,6 +5,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using RD.Save;
 using RDTransport.Application;
+using RDTransport.Core;
 using UnityEngine;
 
 namespace RDTransport.Infrastructure
@@ -69,6 +70,9 @@ namespace RDTransport.Infrastructure
 
 		private static void Validate(CompanySnapshot snapshot)
 		{
+			if (snapshot != null && string.IsNullOrEmpty(snapshot.territoryId))
+				snapshot.territoryId = Region.AlderCoast;
+
 			CompanySaveRules.UpgradeVersionOne(snapshot);
 			CompanySaveRules.UpgradeVersionTwo(snapshot);
 			CompanySaveRules.UpgradeVersionThree(snapshot);

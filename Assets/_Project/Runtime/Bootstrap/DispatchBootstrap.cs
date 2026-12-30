@@ -5,6 +5,7 @@ using RD.Foundation;
 using RD.Settings;
 using RD.Startup;
 using RDTransport.Application;
+using RDTransport.Core;
 using RDTransport.Infrastructure;
 using RDTransport.UI;
 using UnityEngine;
@@ -36,6 +37,12 @@ namespace RDTransport.Bootstrap
 		private bool _writePending;
 		private bool _quitting;
 		private bool _quitAllowed;
+
+		[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+		private static void LoadRegionCatalog()
+		{
+			Region.Initialize(RegionCatalogAsset.LoadAlderCoast());
+		}
 
 		private async void Start()
 		{

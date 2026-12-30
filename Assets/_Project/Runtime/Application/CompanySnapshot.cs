@@ -13,6 +13,7 @@ namespace RDTransport.Application
 		public const int CurrentVersion = 5;
 		public const int StartingCash = 700;
 		public int version = CurrentVersion;
+		public string territoryId = Region.AlderCoast;
 		public int cash = StartingCash;
 		public long tick;
 		public OrderStatus[] orders;
@@ -37,6 +38,7 @@ namespace RDTransport.Application
 			return new CompanySnapshot
 			{
 				version = version,
+				territoryId = territoryId,
 				cash = cash,
 				tick = tick,
 				orders = (OrderStatus[])orders.Clone(),

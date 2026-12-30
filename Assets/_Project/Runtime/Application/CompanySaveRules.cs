@@ -111,7 +111,7 @@ namespace RDTransport.Application
 		public static bool IsValid(CompanySnapshot save)
 		{
 			int count = Region.Contracts.Count;
-			if (save == null || save.version != CompanySnapshot.CurrentVersion || save.cash < 0 ||
+			if (save == null || save.version != CompanySnapshot.CurrentVersion || save.territoryId != Region.Id || save.cash < 0 ||
 			    save.tick < 0 || save.orders?.Length != count || save.payouts?.Length != count ||
 			    save.via?.Length != count || save.readyAt?.Length != count || save.trucks == null ||
 			    save.trucks.Length < 1 || save.trucks.Length > MaxFleet ||
