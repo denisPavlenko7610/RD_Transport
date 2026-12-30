@@ -54,7 +54,9 @@ namespace RDTransport.UI
 				string place = truck.Driving
 					? $"To {Region.Towns[truck.stop].Name}"
 					: Region.Towns[truck.town].Name;
-				card.Capacity.text = UpgradeRules.TruckCapacity(truck).ToString();
+				int aboard = _session.PalletsAboard(index);
+				int capacity = UpgradeRules.TruckCapacity(truck);
+				card.Capacity.text = aboard > 0 ? $"{aboard}/{capacity}" : capacity.ToString();
 				card.Meta.text = place;
 				Ui.Show(card.Cold, type.Refrigerated);
 				Ui.Show(card.Line, truck.Line != null);

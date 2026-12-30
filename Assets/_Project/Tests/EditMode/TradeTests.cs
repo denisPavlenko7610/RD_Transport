@@ -1,0 +1,168 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using RDTransport.Application;
+using RDTransport.Core;
+
+namespace RDTransport.Tests
+{
+	public sealed class TradeTests
+	{
+		private const int Imports = 0;
+		private const int Tools = 2;
+		private const int Paper = 3;
+		private const int Seafood = 5;
+
+		[Test]
+		public void TradeTripTakesStockChargesTheRoadAndSellsAtThePreviewedPrice()
+		{
+			DispatchSession session = new(DispatchSession.NewCompany());
+			TradePlan plan = session.PlanTrade(0, 1, Load((Imports, 6)));
+			Assert.That(plan.Block, Is.Null);
+			Assert.That((plan.Loading, plan.Free, plan.Selling, plan.Staying), Is.EqualTo((6, 0, 6, 0)));
+			Assert.That(plan.Quote.Cost, Is.EqualTo(80));
+			Assert.That(plan.Quote.Payout, Is.EqualTo(6 * 32));
+
+			Assert.That(session.SendTrade(0, 1, Load((Imports, 6))), Is.True);
+			Assert.That(session.Cash, Is.EqualTo(620));
+			Assert.That(session.StockLeft(0, Imports), Is.EqualTo(12));
+			Assert.That(session.ExpectedSale(0), Is.EqualTo(192));
+			AdvanceTo(session, 12);
+			Assert.That(session.Cash, Is.EqualTo(812));
+			Assert.That(session.Truck(0).cargo, Is.Empty);
+			Assert.That(session.TryTakeSale(out TradeSale sale), Is.True);
+			Assert.That(sale, Is.EqualTo(new TradeSale(0, 1, 6, 192)));
+			Assert.That(session.TryTakeSale(out _), Is.False);
+			AssertRestores(session);
+		}
+
+		[Test]
+		public void ForecastCountsVehiclesThatArriveEarlierAndMatchesTheSale()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.trucks = new[] { new TruckSnapshot(), new TruckSnapshot { type = Region.BoxTruck }, new TruckSnapshot { type = 5 } };
+			DispatchSession session = new(company);
+			Assert.That(session.SendTrade(1, 1, Load((Imports, 8))), Is.True);
+			Assert.That(session.SendTrade(2, 1, Load((Imports, 4))), Is.True);
+			int expected = session.PlanTrade(0, 1, Load((Imports, 6))).Quote.Payout;
+			Assert.That(expected, Is.LessThan(6 * 32));
+			Assert.That(session.SendTrade(0, 1, Load((Imports, 6))), Is.True);
+
+			int[] forecasts = { session.ExpectedSale(0), session.ExpectedSale(1), session.ExpectedSale(2) };
+			Assert.That(forecasts[0], Is.EqualTo(expected));
+			AdvanceTo(session, 20);
+			int[] sales = new int[3];
+			while (session.TryTakeSale(out TradeSale sale))
+				sales[sale.Truck] = sale.Income;
+
+			Assert.That(sales, Is.EqualTo(forecasts));
+		}
+
+		[Test]
+		public void RejectedTradeChangesNothing()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.cash = 79;
+			DispatchSession session = new(company);
+			Assert.That(session.SendTrade(0, 1, Load((Imports, 1))), Is.False, "cash");
+			Assert.That(session.SendTrade(0, 0, Load((Imports, 1))), Is.False, "own town");
+			Assert.That(session.SendTrade(0, 2, Load((Imports, 7))), Is.False, "slots");
+			Assert.That(session.SendTrade(0, 2, Load((Tools, 1))), Is.False, "stock");
+			Assert.That(session.SendTrade(0, 2, Load((Seafood, 1))), Is.False, "cooling");
+			Assert.That(session.SendTrade(0, 2, Load((Imports, -1))), Is.False, "negative");
+			Assert.That(session.Cash, Is.EqualTo(79));
+			Assert.That(session.StockLeft(0, Imports), Is.EqualTo(18));
+			Assert.That(session.Truck(0).Driving, Is.False);
+		}
+
+		[Test]
+		public void UnsoldGoodsStayOnBoardTakeSlotsSurviveAReloadAndSellInTheNextTown()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.trucks[0].town = 2;
+			DispatchSession session = new(company);
+			Assert.That(session.Accept(3), Is.True);
+			TradePlan plan = session.PlanTrade(0, 4, Load((Tools, 4)));
+			Assert.That((plan.Selling, plan.Staying, plan.Quote.Payout), Is.EqualTo((0, 4, 0)));
+			Assert.That(session.SendTrade(0, 4, Load((Tools, 4))), Is.True);
+			AdvanceTo(session, 13);
+			Assert.That(session.Truck(0).town, Is.EqualTo(4));
+			Assert.That(session.PalletsAboard(0), Is.EqualTo(4));
+			Assert.That(session.DispatchBlock(3, 0, session.Quote(3, 0)), Does.Contain("on board"));
+
+			session = AssertRestores(session);
+			Assert.That(session.PlanTrade(0, 5, Load()).Selling, Is.EqualTo(4));
+			Assert.That(session.SendTrade(0, 5, Load((Tools, 2))), Is.True);
+			session = AssertRestores(session);
+			int cash = session.Cash;
+			AdvanceTo(session, 22);
+			Assert.That(session.Cash, Is.EqualTo(cash + 6 * 26));
+			Assert.That(session.PalletsAboard(0), Is.Zero);
+		}
+
+		[Test]
+		public void EveryTownSellsAGoodToEveryOtherTown()
+		{
+			foreach (Town from in Region.Towns)
+			{
+				foreach (Town to in Region.Towns.Where(town => town.Id != from.Id))
+				{
+					bool sells = TradeCatalog.Supplies.Any(supply => supply.Town == from.Id && TradeCatalog.FindDemand(to.Id, supply.Good) != null);
+					Assert.That(sells, Is.True, $"{from.Name} to {to.Name}");
+				}
+			}
+
+			Assert.That(TradeCatalog.Supplies.Any(supply => TradeCatalog.FindDemand(supply.Town, supply.Good) != null), Is.False);
+			for (int good = 0; good < TradeCatalog.Goods.Count; good++)
+				Assert.That(TradeCatalog.Goods[good].Id, Is.EqualTo(good));
+		}
+
+		[Test]
+		public void DamagedTradeDataIsRejected()
+		{
+			Assert.That(IsValid(_ => { }), Is.True);
+			Assert.That(IsValid(save => save.stocks[0].pallets = 25), Is.False);
+			Assert.That(IsValid(save => save.stocks[1].good = Paper), Is.False);
+			Assert.That(IsValid(save => save.demands[0].sold = -1), Is.False);
+			Assert.That(IsValid(save => save.demands = null), Is.False);
+			Assert.That(IsValid(save => save.tradeIncome = -1), Is.False);
+			Assert.That(IsValid(save => save.cash = 5000), Is.False);
+			Assert.That(IsValid(save => save.trucks[0].cargo = null), Is.False);
+			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(Tools, 3, -1)), Is.True);
+			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(Tools, 7, -1)), Is.False);
+			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(Tools, 3, 1)), Is.False);
+			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(Seafood, 3, -1)), Is.False);
+			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(8, 3, -1)), Is.False);
+		}
+
+		private static bool IsValid(System.Action<CompanySnapshot> damage)
+		{
+			CompanySnapshot save = DispatchSession.NewCompany();
+			damage(save);
+			return CompanySaveRules.IsValid(save);
+		}
+
+		private static CargoSnapshot[] Lot(int good, int pallets, int stop) =>
+			new[] { new CargoSnapshot { good = good, pallets = pallets, stop = stop } };
+
+		private static DispatchSession AssertRestores(DispatchSession session)
+		{
+			CompanySnapshot saved = session.Capture();
+			DispatchSession restored = new(saved);
+			Assert.That(restored.Cash, Is.EqualTo(session.Cash));
+			Assert.That(restored.Capture().stocks, Is.EqualTo(saved.stocks));
+			Assert.That(restored.Capture().demands, Is.EqualTo(saved.demands));
+			Assert.That(restored.Truck(0).cargo, Is.EqualTo(saved.trucks[0].cargo));
+			return restored;
+		}
+
+		private static Dictionary<int, int> Load(params (int Good, int Pallets)[] goods) =>
+			goods.ToDictionary(item => item.Good, item => item.Pallets);
+
+		private static void AdvanceTo(DispatchSession session, int tick)
+		{
+			while (session.Tick < tick)
+				session.Advance();
+		}
+	}
+}

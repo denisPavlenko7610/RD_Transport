@@ -77,6 +77,26 @@ namespace RDTransport.Application
 				}
 			}
 
+			save.version = 4;
+		}
+
+		/// <summary>Format 5 adds town stock, demand, and traded cargo. Older companies get the start stock of a new one.</summary>
+		public static void UpgradeVersionFour(CompanySnapshot save)
+		{
+			if (save == null || save.version != 4)
+				return;
+
+			TownMarkets.Reset(save);
+			save.tradeIncome = 0;
+			if (save.trucks != null)
+			{
+				foreach (TruckSnapshot truck in save.trucks)
+				{
+					if (truck != null)
+						truck.cargo = Array.Empty<CargoSnapshot>();
+				}
+			}
+
 			save.version = CompanySnapshot.CurrentVersion;
 		}
 
@@ -87,7 +107,8 @@ namespace RDTransport.Application
 			    save.tick < 0 || save.tick > MaxTick || save.orders?.Length != count || save.payouts?.Length != count ||
 			    save.via?.Length != count || save.readyAt?.Length != count || save.trucks == null ||
 			    save.trucks.Length < 1 || save.trucks.Length > MaxFleet ||
-			    save.coldOffersStart < 0 || save.coldOffersStart > save.tick || (save.ridgeColdStorage && !save.ridgeDepot) || !ValidDepotLevels(save))
+			    save.coldOffersStart < 0 || save.coldOffersStart > save.tick || (save.ridgeColdStorage && !save.ridgeDepot) || !ValidDepotLevels(save) ||
+			    save.tradeIncome < 0 || !TownMarkets.IsValid(save))
 				return false;
 
 			HashSet<int> active = new();
@@ -98,7 +119,7 @@ namespace RDTransport.Application
 					return false;
 			}
 
-			int maxCash = CompanySnapshot.StartingCash;
+			long maxCash = (long)CompanySnapshot.StartingCash + save.tradeIncome;
 			for (int index = 0; index < count; index++)
 			{
 				OrderStatus status = save.orders[index];
@@ -155,7 +176,7 @@ namespace RDTransport.Application
 			if (truck == null || truck.type < 0 || truck.type >= Region.TruckTypes.Count ||
 			    (index == 0 && truck.type != 0) || !ValidTown(truck.town) || truck.order < -1 || truck.order >= count ||
 			    truck.extraOrders == null || truck.extraOrders.Length >= count || (truck.order == -1 && truck.extraOrders.Length != 0) ||
-			    !ValidLine(truck, save.tick) || !ValidTruckLevels(truck.upgrades))
+			    !ValidLine(truck, save.tick) || !ValidTruckLevels(truck.upgrades) || !ValidCargo(truck))
 				return false;
 
 			if (!truck.Driving)
@@ -169,7 +190,7 @@ namespace RDTransport.Application
 				return false;
 
 			TruckType type = Region.TruckTypes[truck.type];
-			int volume = 0;
+			int volume = TradedPallets(truck);
 			foreach (int order in truck.Cargo())
 			{
 				if (order < 0 || order >= count || !active.Add(order))
@@ -203,6 +224,27 @@ namespace RDTransport.Application
 			int arrival = truck.departure + RouteFor(truck, truck.town, truck.pickup).Ticks +
 			              RouteFor(truck, truck.pickup, truck.stop).Ticks;
 			return arrival > save.tick && arrival <= MaxTick && volume <= TruckCapacity(truck);
+		}
+
+		private static bool ValidCargo(TruckSnapshot truck)
+		{
+			if (truck.cargo == null)
+				return false;
+
+			TruckType type = Region.TruckTypes[truck.type];
+			HashSet<(int Good, int Stop)> lots = new();
+			long pallets = 0;
+			foreach (CargoSnapshot lot in truck.cargo)
+			{
+				if (lot.good < 0 || lot.good >= TradeCatalog.Goods.Count || lot.pallets <= 0 ||
+				    (lot.stop != CargoLot.NoStop && (!truck.Driving || lot.stop != truck.stop)) ||
+				    !type.Supports(TradeCatalog.Goods[lot.good].CargoClass) || !lots.Add((lot.good, lot.stop)))
+					return false;
+
+				pallets += lot.pallets;
+			}
+
+			return pallets <= TruckCapacity(truck);
 		}
 
 		private static bool ValidLine(TruckSnapshot truck, int tick)

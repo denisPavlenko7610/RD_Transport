@@ -17,7 +17,7 @@ actually run.
   writing reusable code; `UnityTemplates.txt` lists the linked units. Linked modules are read-only from this project.
 - [Strings.csv](../Assets/_Project/Localization/Strings.csv) — interface text, one column per locale (13 languages).
 - Prototype: scene `Assets/_Project/Scenes/Dispatch.unity`, simulation under `Assets/_Project/Runtime`, tests under
-  `Assets/_Project/Tests`. Save format 4 (reads 1–3) is implemented in `Infrastructure/CompanySave.cs`.
+  `Assets/_Project/Tests`. Save format 5 (reads 1–4) is implemented in `Infrastructure/CompanySave.cs`.
 
 Statuses, dependencies, and acceptance are maintained only here. The GDD sets design and limits; when they disagree,
 record the decision in the GDD, never resolve the conflict by silently changing data or code.
@@ -72,8 +72,8 @@ Luna is for easier tasks. GPT Terra (pictures and computer use) suits `Sonnet / 
 | Label | Tasks |
 |---|---|
 | `Junie Lite / Luna` | None |
-| `Sonnet / Sol` | T02, T06, T10, T11, T12, T15, T17, T19, T24, T25, T26, T27, T29, T30, T37–T38, T41, T44–T56, T58, T68–T83, T86–T104, T106–T107, T109–T116, T118–T128, T130–T133, T135–T144, T147–T148, T150, T152–T165, T169–T170, T173–T186, T190–T191, T194–T207, T211–T212, T215–T228, T232–T233, T235–T246, T248–T250, T252–T255 |
-| `Opus / Astra` | T07, T08, T09, T13, T14, T18, T20, T21, T22, T23, T36, T39–T40, T42–T43, T84–T85, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
+| `Sonnet / Sol` | T02, T06, T10, T11, T12, T15, T17, T19, T24, T25, T26, T27, T29, T30, T37–T38, T41, T44–T56, T58, T68–T74, T76–T83, T86–T104, T106–T107, T109–T116, T118–T128, T130–T133, T135–T144, T147–T148, T150, T152–T165, T169–T170, T173–T186, T190–T191, T194–T207, T211–T212, T215–T228, T232–T233, T235–T246, T248–T250, T252–T255 |
+| `Opus / Astra` | T13, T14, T18, T20, T21, T22, T23, T36, T39–T40, T42–T43, T75, T84–T85, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
 | `Owner` | T31, T256, T257 |
 
 <a id="queue"></a>
@@ -133,7 +133,11 @@ is blocked.
   - Depends on: nothing.
   - Accept: a build runs on an Android phone in both landscape rotations with no control under a cutout. The agent
     builds the APK and checks layout at phone resolutions in the editor; the on-device check needs the owner's phone.
-  - Progress: landscape only, package ID `com.rd.transport`, safe area padding, and `AndroidBuild` are in place.
+  - Progress: landscape-only settings, package ID `com.rd.transport`, safe area padding, `AndroidBuild`, and an Android
+    build profile are in place. The project settings test passed (1/1). An APK is present, and editor screenshots at
+    2400 × 1080, 1920 × 1080, and 1024 × 768 were reviewed; the interface fits all three layouts.
+  - Remaining: run the APK on the owner's Android phone in both landscape rotations and verify controls clear the
+    display cutout.
 - [x] **T03 Pan and zoom.** Add drag, inertia, pinch zoom, limits, and double tap to center. Check
   UnityTemplates `RD.MapCamera` first.
   - Depends on: nothing.
@@ -160,6 +164,8 @@ is blocked.
   - Depends on: nothing. Unity must be closed to link the modules.
   - Accept: all 13 languages can be selected and survive a restart, a test finds no missing key or placeholder, and no
     player-facing text remains in code.
+  - Blocked: the RD_Transport Unity Editor is currently running; linking the required modules needs it closed. Do not
+    close the live Editor without the owner's confirmation.
 - [x] **T28 Light and dark themes.** Move colors to USS variables and add the light, dark, and automatic
   choice.
   - Depends on: nothing.
@@ -176,19 +182,28 @@ is blocked.
 
 ## Phase 2: Goods and loading
 
-- [ ] `Opus / Astra` **T07 Town stock and demand.** Add production, caps, demand, and price steps to `Core`.
+- [x] **T07 Town stock and demand.** Add production, caps, demand, and price steps to `Core`.
   - Depends on: nothing.
   - Accept: EditMode tests cover caps, price floor, and pallet conservation.
-- [ ] `Opus / Astra` **T08 Partial and mixed loads.** Load any amount of several goods, with several stops and unsold
+  - Done: own `Core` code, because UnityTemplates has no stock or demand module. EditMode tests cover the cap, price floor,
+    recovery, and pallet conservation. Rates per town come in T85.
+- [x] **T08 Partial and mixed loads.** Load any amount of several goods, with several stops and unsold
   remainder.
   - Depends on: T07.
   - Accept: tests cover the 18, 14, and 4 pallet example and leave state unchanged after a rejected load.
-- [ ] `Opus / Astra` **T09 Save format 5.** Store stock, demand, and mixed cargo. Migrate formats 1–4.
+  - Done: rules in `Core` (`CargoHold`). EditMode tests cover the 18, 14, and 4 example, ten rejected loads, stops, and
+    unsold goods. The game uses them after T09 and T10.
+- [x] **T09 Save format 5.** Store stock, demand, and mixed cargo. Migrate formats 1–4.
   - Depends on: T08.
   - Accept: tests load each old format with active trips and keep cash, cargo, and lines.
+  - Done: PlayMode tests load written files of formats 1–4 with an active trip and line and finish the trip, and
+    round-trip format 5 with a mixed load on the road.
 - [ ] `Sonnet / Sol` **T10 Loading screen and goods sprites.** Show left in town, loaded, free, and remainder.
   - Depends on: T01, T06, T08.
   - Accept: the numbers match the simulation and all eight Alder Coast goods are recognizable at 40 dp.
+  - Progress: the Trade page shows the stock left, loaded, free, sold, and staying pallets with the goods pictures. A
+    PlayMode test compares it with the simulation, and T101–T104 checked the goods at 40 dp.
+  - Remaining: T06 is open. Move the page to the T06 layout, then close.
 - [ ] `Sonnet / Sol` **T11 Contracts on stock.** Let several trips fill one contract.
   - Depends on: T08.
   - Accept: a contract filled by two trips pays its bonus once, including after a reload.
@@ -273,12 +288,12 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   Decision: use 64-bit ticks and drop the limit, `PastClockLimit` and `LineStatus.ClockLimit`.
   - Depends on: T09.
   - Accept: a test advances a company far past the old limit, dispatches, saves and loads; old saves still load.
-- [ ] `Sonnet / Sol` **T37 Recover from a damaged save.** When loading fails, the splash says "Reopen the dispatch
+- [x] `Sonnet / Sol` **T37 Recover from a damaged save.** When loading fails, the splash says "Reopen the dispatch
   scene to retry", which a phone player cannot do. Add Retry and a confirmed "Start a new company" that moves the
   damaged file aside; nothing is deleted.
   - Depends on: T35.
   - Accept: PlayMode tests damage the file, retry, start again and find the old file.
-- [ ] `Sonnet / Sol` **T38 Let the player leave when saving fails.** `OnWantsToQuit` returns false until a save
+- [x] `Sonnet / Sol` **T38 Let the player leave when saving fails.** `OnWantsToQuit` returns false until a save
   succeeds, so with a full disk the game cannot be closed. After a failed save on exit, ask whether to retry or leave
   without the latest changes.
   - Depends on: T35.
@@ -311,12 +326,12 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   - Depends on: T34.
   - Accept: Core stays free of Unity, an EditMode test rejects duplicate IDs and unreachable towns, and format 4
     loads.
-- [ ] `Sonnet / Sol` **T44 Name the company and the package.** `companyName` is `DefaultCompany`, the product is
+- [x] `Sonnet / Sol` **T44 Name the company and the package.** `companyName` is `DefaultCompany`, the product is
   `RD_Transport` and the only identifier is `com.DefaultCompany.2D-URP`. The save folder uses these names. Decision:
   product name "RD Transport", identifier `com.rd.transport`.
   - Depends on: nothing.
   - Accept: a fresh start writes to the new folder, and the Android identifier is set before the first build of T02.
-- [ ] `Sonnet / Sol` **T45 Stop allowing portrait.** All four autorotation flags are on, although the game is
+- [x] `Sonnet / Sol` **T45 Stop allowing portrait.** All four autorotation flags are on, although the game is
   landscape only. Turn both portrait flags off and check the splash as well.
   - Depends on: nothing.
   - Accept: the project settings test reads the flags.
@@ -328,10 +343,13 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   press beside the scrolling list. Add a price sheet with the result before payment, and keep upgrades to one press.
   - Depends on: T06.
   - Accept: a drag that starts on a button never buys anything; the sheet closes with Back.
-- [ ] `Sonnet / Sol` **T48 Test route ties and money rounding.** Speed and cost use `RoundUp` per road, so a route of
+- [x] `Sonnet / Sol` **T48 Test route ties and money rounding.** Speed and cost use `RoundUp` per road, so a route of
   short roads differs from one long road. Cover ties, upgrade levels and the total shown against the total charged.
   - Depends on: nothing.
   - Accept: property tests compare the quote with the ledger for all town pairs and levels.
+  - Done: an EditMode oracle enumerates simple paths for every ordered town pair, truck type, speed and economy
+    level; dedicated tests cover time ties, per-road rounding, and quote-versus-cash reconciliation across dispatchable
+    contracts, supported trucks and starting towns.
 - [ ] `Sonnet / Sol` **T49 Test random command sequences.** Replay thousands of random legal and illegal commands with
   a seed.
   - Depends on: T07.
@@ -343,10 +361,14 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   current store rule, a local keystore path read from the environment and never stored in Git.
   - Depends on: nothing.
   - Accept: a debug APK builds from the command line and its manifest has no unused permission.
-- [ ] `Sonnet / Sol` **T51 Safe area container.** Split from T02. One root container follows the display cutout in
+  - Blocked: the working tree has existing uncommitted changes, so the required clean restore point is unavailable;
+    do not commit or discard those changes without the owner's request.
+- [x] `Sonnet / Sol` **T51 Safe area container.** Split from T02. One root container follows the display cutout in
   both landscape rotations.
   - Depends on: nothing.
   - Accept: PlayMode tests simulate four cutouts and two rotations.
+  - Done: the bootstrap applies `RD.Foundation.SafeAreaPadding` to the root UI; a PlayMode test verifies all four
+    corner insets in both landscape rotations.
 - [ ] `Sonnet / Sol` **T52 Back gesture.** GDD section 10: Back closes the top panel, then asks before leaving.
   Nothing handles it now.
   - Depends on: T06.
@@ -355,18 +377,24 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   Territories, Settings and Return summary open over the map with one owner of focus.
   - Depends on: T06.
   - Accept: opening, closing and rotating keeps the selection; no screen is created twice.
-- [ ] `Sonnet / Sol` **T54 Map gestures against panels.** Split from T03. A drag that starts on a panel never moves
+- [x] `Sonnet / Sol` **T54 Map gestures against panels.** Split from T03. A drag that starts on a panel never moves
   the map; a drag on the map never presses a town.
   - Depends on: T03.
   - Accept: tests cover 8 dp slop, two fingers and a lost pointer.
-- [ ] `Sonnet / Sol` **T55 Follow a vehicle.** Split from T03. A follow button keeps the camera on a vehicle until the
+  - Done: `MapGestures` uses 8 dp slop; PlayMode tests cover sub- and over-threshold drags, panel-originated drags,
+    two-finger pinch and a canceled pointer's late release.
+- [x] `Sonnet / Sol` **T55 Follow a vehicle.** Split from T03. A follow button keeps the camera on a vehicle until the
   player drags.
   - Depends on: T03.
   - Accept: the camera never leaves the bounds and does not jitter at 2×.
-- [ ] `Sonnet / Sol` **T56 Label priorities by zoom.** GDD section 6: small labels hide before they overlap. Order:
+- Done: `DispatchMap` follows the selected truck's interpolated position through the clamped `MapViewport`; dragging
+  stops following. A PlayMode test covers fractional movement, zoom, map bounds, and drag cancellation.
+- [x] `Sonnet / Sol` **T56 Label priorities by zoom.** GDD section 6: small labels hide before they overlap. Order:
   selected town, alerts, vehicles, other towns.
   - Depends on: T03.
   - Accept: no two labels overlap at five zoom levels in a layout test.
+- Done: `DispatchMap` keeps the selected town visible, then prioritizes alert badges and vehicles before other town
+  names. A PlayMode layout test verifies no label overlaps at five zoom levels and confirms lower-priority labels hide.
 - [x] **T57 Render the map with sprites instead of a panel.** `DispatchMap` draws terrain, roads and
   trucks with `Painter2D` in UI Toolkit, which the sprite art of T05 cannot use. Build a world map view in the
   `Gameplay` layer with sorting rules, and keep UI Toolkit for panels.
@@ -374,10 +402,13 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   - Accept: the old map class is gone, results do not depend on the view, and 40 test vehicles move in one scene.
   - Done: closed without action. Decision: the map stays in UI Toolkit as a rendered picture (T05), so it needs no
     separate sprites or world view.
-- [ ] `Sonnet / Sol` **T58 Vehicle movement along roads.** Eight directions, a turn inside each roundabout and spacing
+- [x] `Sonnet / Sol` **T58 Vehicle movement along roads.** Eight directions, a turn inside each roundabout and spacing
   when vehicles share a road.
   - Depends on: T05.
   - Accept: a vehicle always reaches its town at the quoted minute.
+- Done: `RoadMap` bends routes through roundabouts within their existing tick windows; `DispatchMap` spaces same-road
+  traffic and separates opposing vehicles. PlayMode tests cover departure and mid-road spacing, roundabout movement,
+  and arrival at the quote minute; the existing 16-direction sprites include all eight required headings.
 - [x] **T59 Alder Coast terrain tiles.** Split from T05: cliffs, shore, foam, sea and grass pieces for
   one chunked map.
   - Depends on: T04.
@@ -426,14 +457,19 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   - Depends on: T04.
   - Accept: the town is recognizable without its label at the farthest zoom.
   - Done: covered by the T05 render. The landmark tells the town apart at zoom 1.
-- [ ] `Sonnet / Sol` **T68 Theme variables check.** Split from T28. A tool lists every fixed color in USS and C# that
+- [x] `Sonnet / Sol` **T68 Theme variables check.** Split from T28. A tool lists every fixed color in USS and C# that
   is not a variable.
   - Depends on: T28.
   - Accept: the list is empty except for the documented allowlist.
-- [ ] `Sonnet / Sol` **T69 Contrast check for both themes.** Compute contrast from the variables for text, icons and
+  - Done: added the Editor menu audit for all project USS and C#; string fixtures are ignored, and the audit reports no
+    unapproved fixed colors. The allowlist is empty.
+- [x] `Sonnet / Sol` **T69 Contrast check for both themes.** Compute contrast from the variables for text, icons and
   disabled states.
   - Depends on: T28.
   - Accept: every body text pair reaches 4.5:1 in a test.
+  - Done: the PlayMode contrast test checks all visible body text at 4.5:1 and icons at 3:1 across both themes and
+    measures disabled text in each theme. Updated low-contrast tab, route-arrow and destination icon colors to use
+    theme variables; the targeted test passed and the full PlayMode suite passed 36/36.
 - [ ] `Sonnet / Sol` **T70 Text keys for the prototype screens.** Split from T27. `Strings.csv` has 103 rows, but the
   contract, network, upgrade, fleet and top bar text and every message of `DispatchBlock` are English in code. Return
   reason codes from Application and add the keys.
@@ -443,6 +479,8 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   and texts over 1.4 times the English length.
   - Depends on: nothing.
   - Accept: one bad fixture of each kind fails.
+  - Blocked: the validator should reuse `RD.Csv`, which is not linked; linking it requires closing the currently running
+    Unity Editor.
 - [ ] `Sonnet / Sol` **T72 Pseudo-language run.** A development-only locale with 40% longer text and accents.
   - Depends on: T06, T27.
   - Accept: no clipped text on any screen at 20:9, 16:9 and 4:3.
@@ -454,10 +492,14 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   refusal, departure, arrival and new contract from freely licensed files with records.
   - Depends on: nothing.
   - Accept: each event plays once and never more than three at once.
-- [ ] `Sonnet / Sol` **T75 Music.** One calm track per territory phase group with cross-fade, from a source that
+  - Blocked: the fitting `RD.Audio` module is not linked, and linking it requires closing the currently running Unity
+    Editor.
+- [ ] `Opus / Astra` **T75 Music.** One calm track per territory phase group with cross-fade, from a source that
   permits commercial use.
   - Depends on: nothing.
   - Accept: no gap at the loop; music stops on pause and in a call.
+  - Blocked: "territory phase group" does not define whether tracks vary by territory, day phase, or both; an Opus
+    design decision is needed before implementation and licensed asset selection.
 - [ ] `Sonnet / Sol` **T76 Volumes and mute.** GDD section 10 asks for separate sound and music volumes.
   - Depends on: T30.
   - Accept: both apply at once and survive a restart.
@@ -482,6 +524,7 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   unlock and save tools, using `RD.Cheats`.
   - Depends on: nothing.
   - Accept: the panel is absent from a release build.
+  - Blocked: `RD.Cheats` is not linked, and linking it requires closing the currently running Unity Editor.
 - [ ] `Sonnet / Sol` **T83 Screenshot run for every screen.** Extend `DispatchScreenshotTests` to all screens, two
   themes, three aspect ratios and one long language.
   - Depends on: T06.
@@ -497,6 +540,8 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   Coast goods with rates and caps, so that every town has a useful return load.
   - Depends on: T07.
   - Accept: a report shows profit per slot and minute for every pair; no single route wins everywhere.
+  - Progress: `TradeCatalog` has start values, and every town sells a good to every other town (tested). Remaining: the
+    profit report and balance. When caps shrink, clamp the saved amounts on load.
 - [ ] `Sonnet / Sol` **T86 Price steps shown before loading.** Show how many pallets sell at full price and what the
   next ones pay.
   - Depends on: T07, T10.
@@ -549,22 +594,30 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   several trips; sort by deadline and bonus.
   - Depends on: T11.
   - Accept: a finished contract leaves the board once.
-- [ ] `Sonnet / Sol` **T101 Goods art: packaged imports and grain.** Split from T10. Crates with labels; open sacks,
+- [x] `Sonnet / Sol` **T101 Goods art: packaged imports and grain.** Split from T10. Crates with labels; open sacks,
   on the shared pallet with the light and angle of T04.
   - Depends on: T04.
   - Accept: each is told apart at 40 dp without text and has a license record.
-- [ ] `Sonnet / Sol` **T102 Goods art: tools and paper.** Split from T10. Tool chests; large rolls, on the shared
+  - Done: imports and grain remain distinguishable in a 42×42 render; labeled crates and two open, filled grain sacks
+    were added to the authored asset sheet, with a provenance and license notice beside it.
+- [x] `Sonnet / Sol` **T102 Goods art: tools and paper.** Split from T10. Tool chests; large rolls, on the shared
   pallet with the light and angle of T04.
   - Depends on: T04.
   - Accept: each is told apart at 40 dp without text and has a license record.
-- [ ] `Sonnet / Sol` **T103 Goods art: salt and seafood.** Split from T10. White sacks tinted warm; ice boxes with
+  - Done: the tool chest and paper rolls render distinctly in separate 42×42 cells from the shared goods sheet; the
+    adjacent license record covers their authored source and rendering dependency.
+- [x] `Sonnet / Sol` **T103 Goods art: salt and seafood.** Split from T10. White sacks tinted warm; ice boxes with
   fish, on the shared pallet with the light and angle of T04.
   - Depends on: T04.
   - Accept: each is told apart at 40 dp without text and has a license record.
-- [ ] `Sonnet / Sol` **T104 Goods art: dairy and fresh produce.** Split from T10. Milk cans; vegetable crates, on the
+  - Done: warm off-white salt sacks and crystals, plus fish in an ice-filled blue crate, are recognizable in 40×40
+    renders on the shared pallet; the license record lists both goods.
+- [x] `Sonnet / Sol` **T104 Goods art: dairy and fresh produce.** Split from T10. Milk cans; vegetable crates, on the
   shared pallet with the light and angle of T04.
   - Depends on: T04.
   - Accept: each is told apart at 40 dp without text and has a license record.
+  - Done: milk cans and bottles, plus a mixed vegetable crate, remain distinct at 40×40; their authored source and
+    rendering dependency are recorded in the adjacent license notice.
 - [ ] `Opus / Astra` **T105 First ten minutes.** Design the guidance for the path in GDD section 3: load, sell, return
   load, limit, second vehicle, line, first dusk. Short hints beside the control, never a blocking overlay; check
   `RD.Tutorials` first.

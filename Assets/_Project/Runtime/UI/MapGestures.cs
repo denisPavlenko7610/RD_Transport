@@ -11,7 +11,7 @@ namespace RDTransport.UI
 	/// </summary>
 	internal sealed class MapGestures
 	{
-		private const float DragThreshold = 12f;
+		private const float DragThreshold = 8f;
 		private const float DoubleTapSeconds = .32f;
 		private const float DoubleTapDistance = 36f;
 		private const float DoubleTapZoom = 1.7f;
@@ -22,6 +22,7 @@ namespace RDTransport.UI
 		private readonly MapViewport _viewport;
 		private readonly Action<Vector2> _tapped;
 		private readonly Action _moved;
+		private readonly Action _dragged;
 		private readonly Dictionary<int, Vector2> _pointers = new();
 		private Vector2 _pressPoint;
 		private Vector2 _lastTapPoint;
@@ -30,12 +31,13 @@ namespace RDTransport.UI
 		private float _lastStepTime;
 		private bool _dragging;
 
-		internal MapGestures(VisualElement surface, MapViewport viewport, Action<Vector2> tapped, Action moved)
+		internal MapGestures(VisualElement surface, MapViewport viewport, Action<Vector2> tapped, Action moved, Action dragged)
 		{
 			_surface = surface;
 			_viewport = viewport;
 			_tapped = tapped;
 			_moved = moved;
+			_dragged = dragged;
 			surface.RegisterCallback<PointerDownEvent>(OnDown, TrickleDown.TrickleDown);
 			surface.RegisterCallback<PointerMoveEvent>(OnMove);
 			surface.RegisterCallback<PointerUpEvent>(OnUp);
@@ -52,6 +54,12 @@ namespace RDTransport.UI
 		{
 			if (evt.pointerType == UnityEngine.UIElements.PointerType.mouse && evt.button != 0)
 				return;
+
+			for (VisualElement target = evt.target as VisualElement; target != null && target != _surface; target = target.parent)
+			{
+				if (target.ClassListContains("map-control"))
+					return;
+			}
 
 			evt.StopPropagation();
 			if (_pointers.Count >= 2)
@@ -85,6 +93,7 @@ namespace RDTransport.UI
 				_viewport.ZoomAt((point + other) * .5f, Vector2.Distance(point, other) / Mathf.Max(1f, Vector2.Distance(previous, other)));
 				_pointers[evt.pointerId] = point;
 				_moved();
+				_dragged();
 				return;
 			}
 
@@ -98,6 +107,7 @@ namespace RDTransport.UI
 			_viewport.Drag(delta, Now - _lastMoveTime);
 			_lastMoveTime = Now;
 			_moved();
+			_dragged();
 		}
 
 		private void OnUp(PointerUpEvent evt)

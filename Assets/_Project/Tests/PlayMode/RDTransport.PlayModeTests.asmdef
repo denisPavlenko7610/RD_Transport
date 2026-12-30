@@ -2,7 +2,10 @@
   "name": "RDTransport.PlayModeTests",
   "references": [
     "RDTransport.Application",
+    "RDTransport.Bootstrap",
     "RDTransport.Infrastructure",
+    "RD.Save",
+    "RD.Foundation",
     "RDTransport.UI",
     "RDTransport.Core"
   ],

@@ -11,21 +11,28 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
   - `CargoClass` — dry or chilled freight.
   - `Route` — stops, time, and cost of a path.
   - `Region` — towns, roads, vehicles, contracts, and deterministic route search.
+- `TownStock.cs` — `Production`, `TownStock`, whole pallets a town makes, up to a cap.
+- `TownDemand.cs` — `Consumption`, `TownDemand`, price steps, floor, sales, and recovery.
+- `CargoHold.cs` — `LoadResult`, `CargoLot`, `CargoHold`, mixed loads, stops, and unsold goods on board.
+- `TradeCatalog.cs` — `Good`, `Supply`, `Demand`, `TradeCatalog`, goods, producers, and buyers of Alder Coast.
 - `DayClock.cs` — `DayPhase`, `DayClock`, time of day, phases, and the light blend.
 - `IsExternalInit.cs` — `IsExternalInit`, compiler support for records.
 
 ### Application (`Runtime/Application`, `RDTransport.Application`): simulation and use cases
 - `CompanySnapshot.cs`
   - `OrderStatus`, `LineStatus` — order and line states.
-  - `CompanySnapshot`, `TruckSnapshot`, `LineSnapshot` — serializable company state, save format 4.
+  - `StockSnapshot`, `DemandSnapshot`, `CargoSnapshot` — saved town stock, demand, and traded pallets.
+  - `CompanySnapshot`, `TruckSnapshot`, `LineSnapshot` — serializable company state, save format 5.
 - `DispatchSession.cs`
   - `DispatchQuote` — route, arrival, cost, and payout of a trip.
-  - `DispatchSession` — contracts, purchases, upgrades, depots, dispatch, lines, and arrivals.
+  - `DispatchSession` — contracts, trade, purchases, upgrades, depots, dispatch, lines, and arrivals.
+- `TownMarkets.cs` — `TownMarkets`, live stock and demand of all towns and their saved form.
+- `TradePlan.cs` — `TradePlan`, `TradeSale`, preview and result of a trade trip.
 - `SimulationClock.cs` — `SimulationClock`, turns frame time into simulation ticks and drops long gaps.
 - `UpgradeRules.cs`
   - `DepotUpgrade`, `TruckUpgrade`, `DepotLevels`, `TruckLevels`, `UpgradeOffer` — upgrade kinds, levels, and offers.
   - `UpgradeRules` — capacity, speed, cost, and storage formulas.
-- `CompanySaveRules.cs` — `CompanySaveRules`, upgrades of formats 1–3 and snapshot validation.
+- `CompanySaveRules.cs` — `CompanySaveRules`, upgrades of formats 1–4 and snapshot validation.
 
 ### Infrastructure (`Runtime/Infrastructure`, `RDTransport.Infrastructure`)
 - `CompanySave.cs` — `CompanySave`, loads, migrates, validates, and writes the company through `RD.Save`.
@@ -39,6 +46,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 - `MapGestures.cs` — `MapGestures`, drag, pinch, wheel, tap, and double tap on the map.
 - `RoadMap.cs` — `RoadMap`, road center lines and headings of a territory.
 - `DispatchContractPanel.cs` — `DispatchContractPanel`, contract list, details, and dispatch.
+- `DispatchTradePanel.cs` — `DispatchTradePanel`, the loading page: goods, slots, destination, and trip result.
 - `DispatchNetworkPanel.cs` — `DispatchNetworkPanel`, depots and regular lines.
 - `DispatchUpgradePanel.cs` — `DispatchUpgradePanel`, depot and vehicle upgrades.
 - `DispatchFleetStrip.cs` — `DispatchFleetStrip`, owned vehicle cards.
@@ -52,6 +60,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 
 ### Editor (`Editor`, `RDTransport.Editor`)
 - `AndroidBuild.cs` — `AndroidBuild`, builds the APK from the menu or in batch mode.
+- `ThemeColorAudit.cs` — `ThemeColorAudit`, finds interface colors outside the theme variables.
 
 ## Tests
 
@@ -61,10 +70,18 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 - `ColdFreightTests.cs` — `ColdFreightTests`, chilled freight and cold storage.
 - `SimulationClockTests.cs` — `SimulationClockTests`, speed, frame rate, and long frames.
 - `DayClockTests.cs` — `DayClockTests`, phase boundaries and the light blend.
+- `ProjectIdentityTests.cs` — `ProjectIdentityTests`, company name, package, and orientation settings.
+- `ThemeColorAuditTests.cs` — `ThemeColorAuditTests`, the color audit and its findings.
+- `TradeTests.cs` — `TradeTests`, trade trips, forecasts, unsold goods, and damaged trade data.
+- `TownMarketTests.cs` — `TownMarketTests`, stock cap, pallet conservation, price floor, and recovery.
+- `CargoHoldTests.cs` — `CargoHoldTests`, partial loads, rejected loads, stops, and conservation.
 - `TruckTypeTests.cs` — `TruckTypeTests`, model figures, fleet limit, and trips of every model.
 - `UpgradeTests.cs` — `UpgradeTests`, upgrade prices, limits, and effects.
 
 ### PlayMode (`Tests/PlayMode`)
+- `DispatchQuitTests.cs` — `DispatchQuitTests`, leaving the game when saving fails.
+- `SafeAreaPaddingTests.cs` — `SafeAreaPaddingTests`, padding for display cutouts.
+- `SaveFormatTests.cs` — `SaveFormatTests`, formats 1–4 with an active trip, and format 5.
 - `CompanySaveTests.cs` — `CompanySaveTests`, round trips, writes on suspend, and format 1.
 - `ColdFreightSaveTests.cs` — `ColdFreightSaveTests`, cold lines after reload and format 2.
 - `UpgradeSaveTests.cs` — `UpgradeSaveTests`, upgrades after reload and format 3.

@@ -10,7 +10,7 @@ namespace RDTransport.Application
 	[Serializable]
 	public sealed class CompanySnapshot
 	{
-		public const int CurrentVersion = 4;
+		public const int CurrentVersion = 5;
 		public const int StartingCash = 700;
 		public int version = CurrentVersion;
 		public int cash = StartingCash;
@@ -26,6 +26,11 @@ namespace RDTransport.Application
 		public int[] readyAt;
 		public DepotLevels alderUpgrades;
 		public DepotLevels ridgeUpgrades;
+		public StockSnapshot[] stocks;
+		public DemandSnapshot[] demands;
+
+		/// <summary>All income from sold goods, so that a load can check the cash.</summary>
+		public int tradeIncome;
 
 		public CompanySnapshot Copy()
 		{
@@ -44,9 +49,41 @@ namespace RDTransport.Application
 				via = (int[])via.Clone(),
 				readyAt = (int[])readyAt.Clone(),
 				alderUpgrades = alderUpgrades,
-				ridgeUpgrades = ridgeUpgrades
+				ridgeUpgrades = ridgeUpgrades,
+				stocks = (StockSnapshot[])stocks.Clone(),
+				demands = (DemandSnapshot[])demands.Clone(),
+				tradeIncome = tradeIncome
 			};
 		}
+	}
+
+	/// <summary>Stock of one good in the town that makes it.</summary>
+	[Serializable]
+	public struct StockSnapshot
+	{
+		public int town;
+		public int good;
+		public int pallets;
+		public int progress;
+	}
+
+	/// <summary>Recent sales of one good in a town that buys it.</summary>
+	[Serializable]
+	public struct DemandSnapshot
+	{
+		public int town;
+		public int good;
+		public int sold;
+		public int progress;
+	}
+
+	/// <summary>Traded pallets on a vehicle. Stop is -1 while they wait on board without a buyer.</summary>
+	[Serializable]
+	public struct CargoSnapshot
+	{
+		public int good;
+		public int pallets;
+		public int stop;
 	}
 
 	[Serializable]
@@ -62,6 +99,7 @@ namespace RDTransport.Application
 		public int[] extraOrders = Array.Empty<int>();
 		public LineSnapshot line = new();
 		public TruckLevels upgrades;
+		public CargoSnapshot[] cargo = Array.Empty<CargoSnapshot>();
 
 		public bool Driving => stop >= 0;
 		public LineSnapshot Line => line is { enabled: true } ? line : null;
@@ -81,6 +119,7 @@ namespace RDTransport.Application
 		{
 			TruckSnapshot copy = (TruckSnapshot)MemberwiseClone();
 			copy.extraOrders = (int[])extraOrders.Clone();
+			copy.cargo = (CargoSnapshot[])cargo.Clone();
 			copy.line = line?.Copy() ?? new LineSnapshot();
 			return copy;
 		}

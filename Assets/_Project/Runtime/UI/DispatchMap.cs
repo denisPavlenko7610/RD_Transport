@@ -26,8 +26,9 @@ namespace RDTransport.UI
 		private static readonly float[] VehicleSize = { 3.5f, 5.3f, 5.7f, 5.1f, 8.8f, 3.5f, 5.7f, 8.8f };
 
 		private static readonly string[] PhaseClasses = { "map-dawn", "map-day", "map-dusk", "map-night" };
-		private static readonly Color Delivery = new Color32(255, 112, 40, 255);
-		private static readonly Color Pickup = new Color32(24, 178, 166, 255);
+		private static readonly CustomStyleProperty<Color> RouteDeliveryColor = new("--map-delivery");
+		private static readonly CustomStyleProperty<Color> RoutePickupColor = new("--map-pickup");
+		private static readonly CustomStyleProperty<Color> WhiteColor = new("--map-white");
 
 		private readonly DispatchSession _session;
 		private readonly Action<int> _selectTown;
@@ -40,18 +41,28 @@ namespace RDTransport.UI
 		private readonly SpriteCell[] _vehicles = new SpriteCell[DispatchSession.MaxFleet];
 		private readonly (TruckSnapshot Truck, DispatchQuote Trip)[] _active =
 			new (TruckSnapshot, DispatchQuote)[DispatchSession.MaxFleet];
+		private readonly (Vector2 Place, float Heading, int From, int To, float Progress, bool Turning)[] _positions =
+			new (Vector2, float, int, int, float, bool)[DispatchSession.MaxFleet];
 		private readonly List<Vector2> _points = new();
+		private readonly List<Rect> _labelObstacles = new();
+		private IVisualElementScheduledItem _labelPriorityRefresh;
 		private DispatchQuote _preview;
 		private int _selected = -1;
+		private int _followedTruck = -1;
 		private float _partialTick;
+		private Color _routeDeliveryColor;
+		private Color _routePickupColor;
+		private Color _whiteColor;
 
 		internal MapViewport Viewport { get; } = new();
+		internal event Action FollowingChanged;
 
 		internal DispatchMap(DispatchSession session, Action<int> selectTown)
 		{
 			_session = session;
 			_selectTown = selectTown;
 			AddToClassList("map");
+			RegisterCallback<CustomStyleResolvedEvent>(ResolveColors);
 
 			Layer(this, _ground, "map-ground");
 			for (int index = 0; index < _phases.Length; index++)
@@ -76,7 +87,7 @@ namespace RDTransport.UI
 				_towns[town.Id] = new Marker(town, selectTown, _tags);
 
 			RegisterCallback<GeometryChangedEvent>(_ => Resize());
-			_ = new MapGestures(this, Viewport, Tap, ApplyView);
+			_ = new MapGestures(this, Viewport, Tap, ApplyView, StopFollowing);
 		}
 
 		internal void ShowRoute(int selected, DispatchQuote quote)
@@ -106,8 +117,32 @@ namespace RDTransport.UI
 				_vehicles[index].style.height = Length.Percent(size * MapViewport.Aspect);
 			}
 
+			if (_followedTruck >= 0 && _active[_followedTruck].Trip == null)
+				StopFollowing();
+
 			_routes.MarkDirtyRepaint();
 			Draw(_partialTick);
+		}
+
+		internal bool IsFollowing(int truck) => _followedTruck == truck;
+
+		internal void Follow(int truck)
+		{
+			if (truck < 0 || truck >= _active.Length || _active[truck].Trip == null || _followedTruck == truck)
+				return;
+
+			_followedTruck = truck;
+			Draw(_partialTick);
+			FollowingChanged?.Invoke();
+		}
+
+		internal void StopFollowing()
+		{
+			if (_followedTruck < 0)
+				return;
+
+			_followedTruck = -1;
+			FollowingChanged?.Invoke();
 		}
 
 		/// <summary>Shows how many actionable contracts wait in each town and flags the selected contract's destination.</summary>
@@ -122,6 +157,8 @@ namespace RDTransport.UI
 				marker.Button.EnableInClassList("town-target", town.Id == target);
 				Ui.Show(marker.FlagIcon, town.Id == target);
 			}
+
+			RequestLabelPriorityRefresh();
 		}
 
 		/// <summary>Moves the vehicles and the daylight to a moment inside the current game minute.</summary>
@@ -132,24 +169,62 @@ namespace RDTransport.UI
 			{
 				(TruckSnapshot truck, DispatchQuote trip) = _active[index];
 				if (trip == null)
+				{
+					_positions[index] = default;
 					continue;
+				}
 
 				float elapsed = _session.Tick - truck.departure + partialTick;
-				(Vector2 place, float heading) = elapsed < trip.Pickup.Ticks
-					? RoutePlace(trip.Pickup, elapsed)
-					: RoutePlace(trip.Delivery, elapsed - trip.Pickup.Ticks);
+				_positions[index] = elapsed < trip.Pickup.Ticks
+					? _roads.Follow(trip.Pickup, elapsed)
+					: _roads.Follow(trip.Delivery, elapsed - trip.Pickup.Ticks);
+			}
 
-				// Traffic keeps to the right-hand lane.
+			Vector2 followedPlace = default;
+			bool foundFollowedTruck = false;
+			for (int index = 0; index < _vehicles.Length; index++)
+			{
+				(TruckSnapshot truck, DispatchQuote trip) = _active[index];
+				if (trip == null)
+					continue;
+
+				(Vector2 Place, float Heading, int From, int To, float Progress, bool Turning) movement = _positions[index];
+				Vector2 place = movement.Place;
+				float heading = movement.Heading;
+				if (!movement.Turning)
+					(place, heading) = WithTrafficSpacing(index, movement);
+
+				// Traffic keeps to the right-hand lane; opposing traffic uses enough offset to clear the vehicle cells.
 				float radians = heading * Mathf.Deg2Rad;
-				place += new Vector2(-Mathf.Sin(radians), Mathf.Cos(radians) * MapViewport.Aspect * .7071f) * LaneOffset / WorldWidth;
+				float laneOffset = LaneOffsetFor(index, movement);
+				place += new Vector2(-Mathf.Sin(radians), Mathf.Cos(radians) * MapViewport.Aspect * .7071f) * laneOffset / WorldWidth;
 				_vehicles[index].style.left = Length.Percent(place.x * 100f);
 				_vehicles[index].style.top = Length.Percent(place.y * 100f);
 				DispatchArt.SetHeading(_vehicles[index], heading);
+				if (index == _followedTruck)
+				{
+					followedPlace = place;
+				}
+			}
+
+			foundFollowedTruck = _followedTruck >= 0 && _active[_followedTruck].Trip != null;
+
+			if (_followedTruck >= 0)
+			{
+				if (foundFollowedTruck)
+				{
+					Viewport.LookAt(followedPlace);
+					ApplyView();
+				}
+				else
+					StopFollowing();
 			}
 
 			DrawLight(partialTick);
 			if (_preview != null)
 				_routes.MarkDirtyRepaint();
+
+			RequestLabelPriorityRefresh();
 		}
 
 		private void DrawLight(float partialTick)
@@ -203,6 +278,86 @@ namespace RDTransport.UI
 				_towns[town.Id].Button.style.left = point.x;
 				_towns[town.Id].Button.style.top = point.y;
 			}
+
+			RequestLabelPriorityRefresh();
+		}
+
+		private void RequestLabelPriorityRefresh()
+		{
+			if (_labelPriorityRefresh == null)
+				_labelPriorityRefresh = schedule.Execute(RefreshLabelPriorities).StartingIn(0);
+			else
+				_labelPriorityRefresh.ExecuteLater(0);
+		}
+
+		private void RefreshLabelPriorities()
+		{
+			_labelObstacles.Clear();
+			foreach (Marker marker in _towns)
+			{
+				marker.Name.style.visibility = Visibility.Visible;
+				marker.Badge.style.visibility = Visibility.Visible;
+				marker.Button.RemoveFromClassList("town-quiet");
+			}
+
+			if (_selected >= 0 && _selected < _towns.Length)
+				AddLabelObstacle(_towns[_selected].Name.worldBound);
+
+			foreach (Marker marker in _towns)
+			{
+				if (marker.Badge.resolvedStyle.display == DisplayStyle.None || !OnMap(marker.Badge.worldBound))
+					continue;
+
+				Rect bounds = marker.Badge.worldBound;
+				if (OverlapsLabelObstacle(bounds))
+					marker.Badge.style.visibility = Visibility.Hidden;
+				else
+					_labelObstacles.Add(bounds);
+			}
+
+			foreach (SpriteCell vehicle in _vehicles)
+			{
+				if (vehicle.resolvedStyle.display != DisplayStyle.None && OnMap(vehicle.worldBound))
+					_labelObstacles.Add(vehicle.worldBound);
+			}
+
+			foreach (Town town in Region.Towns)
+			{
+				if (town.Id == _selected)
+					continue;
+
+				Marker marker = _towns[town.Id];
+				Rect bounds = marker.Name.worldBound;
+				if (!OnMap(bounds))
+					continue;
+
+				if (OverlapsLabelObstacle(bounds))
+				{
+					marker.Name.style.visibility = Visibility.Hidden;
+					marker.Button.AddToClassList("town-quiet");
+				}
+				else
+					_labelObstacles.Add(bounds);
+			}
+		}
+
+		private bool OnMap(Rect bounds) => worldBound.Overlaps(bounds);
+
+		private bool OverlapsLabelObstacle(Rect bounds)
+		{
+			foreach (Rect obstacle in _labelObstacles)
+			{
+				if (bounds.Overlaps(obstacle))
+					return true;
+			}
+
+			return false;
+		}
+
+		private void AddLabelObstacle(Rect bounds)
+		{
+			if (OnMap(bounds))
+				_labelObstacles.Add(bounds);
 		}
 
 		private void Tap(Vector2 point)
@@ -236,20 +391,64 @@ namespace RDTransport.UI
 			return nearest;
 		}
 
-		private (Vector2 Place, float Heading) RoutePlace(Route route, float elapsed)
+		private (Vector2 Place, float Heading) WithTrafficSpacing(
+			int truckIndex, (Vector2 Place, float Heading, int From, int To, float Progress, bool Turning) movement)
 		{
-			int last = route.Stops.Length - 1;
-			for (int index = 1; index <= last; index++)
-			{
-				int duration = route.SegmentTicks[index - 1];
-				if (elapsed <= duration || index == last)
-					return _roads.At(route.Stops[index - 1], route.Stops[index], elapsed / duration);
+			float length = _roads.Length(movement.From, movement.To);
+			if (length <= 0f)
+				return (movement.Place, movement.Heading);
 
-				elapsed -= duration;
+			float progress = movement.Progress;
+			float behindStart = 0f;
+			for (int index = 0; index < _active.Length; index++)
+			{
+				if (index == truckIndex || _active[index].Trip == null)
+					continue;
+
+				(Vector2 Place, float Heading, int From, int To, float Progress, bool Turning) other = _positions[index];
+				bool ahead = other.Progress > movement.Progress ||
+				             (Mathf.Approximately(other.Progress, movement.Progress) && index < truckIndex);
+				if (other.Turning || other.From != movement.From || other.To != movement.To || !ahead)
+					continue;
+
+				float gap = (VehicleSize[_active[truckIndex].Truck.type] + VehicleSize[_active[index].Truck.type]) * .75f + .5f;
+				gap = Mathf.Min(gap, (1f - movement.Progress) * length);
+				float target = other.Progress - gap / length;
+				if (target < 0f)
+				{
+					progress = 0f;
+					behindStart = Mathf.Max(behindStart, -target * length);
+				}
+				else if (behindStart <= 0f)
+					progress = Mathf.Min(progress, target);
 			}
 
-			Town town = Region.Towns[route.Stops[0]];
-			return (new Vector2(town.X, town.Y), 0);
+			if (behindStart > 0f)
+			{
+				(Vector2 Place, float Heading) start = _roads.At(movement.From, movement.To, 0f);
+				float radians = start.Heading * Mathf.Deg2Rad;
+				Vector2 direction = new(Mathf.Cos(radians), Mathf.Sin(radians) * MapViewport.Aspect * .7071f);
+				return (start.Place - direction * behindStart / WorldWidth, start.Heading);
+			}
+
+			return progress < movement.Progress ? _roads.At(movement.From, movement.To, progress) : (movement.Place, movement.Heading);
+		}
+
+		private float LaneOffsetFor(
+			int truckIndex, (Vector2 Place, float Heading, int From, int To, float Progress, bool Turning) movement)
+		{
+			float laneOffset = LaneOffset;
+			for (int index = 0; index < _active.Length; index++)
+			{
+				if (index == truckIndex || _active[index].Trip == null)
+					continue;
+
+				(Vector2 Place, float Heading, int From, int To, float Progress, bool Turning) other = _positions[index];
+				if (!other.Turning && other.From == movement.To && other.To == movement.From)
+					laneOffset = Mathf.Max(laneOffset, VehicleSize[_active[truckIndex].Truck.type] * .8f);
+			}
+
+			return laneOffset;
 		}
 
 		private void DrawRoutes(MeshGenerationContext context)
@@ -268,11 +467,25 @@ namespace RDTransport.UI
 			if (_preview == null)
 				return;
 
-			DrawRoute(paint, rect, _preview.Pickup, Pickup, unit);
-			DrawRoute(paint, rect, _preview.Delivery, Delivery, unit);
+			DrawRoute(paint, rect, _preview.Pickup, _routePickupColor, unit);
+			DrawRoute(paint, rect, _preview.Delivery, _routeDeliveryColor, unit);
 		}
 
-		private static void DrawSelection(Painter2D paint, Rect rect, Town town, float unit)
+		private void ResolveColors(CustomStyleResolvedEvent evt)
+		{
+			if (evt.customStyle.TryGetValue(RouteDeliveryColor, out Color routeDeliveryColor))
+				_routeDeliveryColor = routeDeliveryColor;
+
+			if (evt.customStyle.TryGetValue(RoutePickupColor, out Color routePickupColor))
+				_routePickupColor = routePickupColor;
+
+			if (evt.customStyle.TryGetValue(WhiteColor, out Color whiteColor))
+				_whiteColor = whiteColor;
+
+			_routes.MarkDirtyRepaint();
+		}
+
+		private void DrawSelection(Painter2D paint, Rect rect, Town town, float unit)
 		{
 			const int Steps = 48;
 			Vector2 center = new(town.X * rect.width, town.Y * rect.height);
@@ -288,9 +501,9 @@ namespace RDTransport.UI
 			}
 
 			paint.ClosePath();
-			paint.fillColor = new Color(Delivery.r, Delivery.g, Delivery.b, .1f);
+			paint.fillColor = new Color(_routeDeliveryColor.r, _routeDeliveryColor.g, _routeDeliveryColor.b, .1f);
 			paint.Fill();
-			paint.strokeColor = new Color(1f, .97f, .9f, .9f);
+			paint.strokeColor = new Color(_whiteColor.r, _whiteColor.g, _whiteColor.b, .9f);
 			paint.lineWidth = .3f * unit;
 			paint.Stroke();
 		}
@@ -299,13 +512,17 @@ namespace RDTransport.UI
 		{
 			const int Steps = 32;
 			_points.Clear();
+			float segmentStart = 0f;
 			for (int stop = 1; stop < route.Stops.Length; stop++)
 			{
+				int duration = route.SegmentTicks[stop - 1];
 				for (int step = stop > 1 ? 1 : 0; step <= Steps; step++)
 				{
-					Vector2 place = _roads.At(route.Stops[stop - 1], route.Stops[stop], step / (float)Steps).Place;
+					Vector2 place = _roads.Follow(route, segmentStart + duration * (step / (float)Steps)).Place;
 					_points.Add(new Vector2(place.x * rect.width, place.y * rect.height));
 				}
+
+				segmentStart += duration;
 			}
 
 			if (_points.Count < 2)
@@ -313,17 +530,18 @@ namespace RDTransport.UI
 
 			Stroke(paint, _points, new Color(color.r, color.g, color.b, .35f), 1.5f * unit);
 			Stroke(paint, _points, color, .62f * unit);
-			Dashed(paint, _points, .7f * unit, 1.2f * unit, Time.realtimeSinceStartup * 3f * unit, new Color(1f, .98f, .94f, .95f), .24f * unit);
+			Dashed(paint, _points, .7f * unit, 1.2f * unit, Time.realtimeSinceStartup * 3f * unit,
+				new Color(_whiteColor.r, _whiteColor.g, _whiteColor.b, .95f), .24f * unit);
 			Endpoint(paint, _points[0], color, unit);
 			Endpoint(paint, _points[_points.Count - 1], color, unit);
 		}
 
-		private static void Endpoint(Painter2D paint, Vector2 at, Color color, float unit)
+		private void Endpoint(Painter2D paint, Vector2 at, Color color, float unit)
 		{
 			paint.BeginPath();
 			paint.Arc(at, .8f * unit, Angle.Degrees(0), Angle.Degrees(360));
 			paint.ClosePath();
-			paint.fillColor = new Color(1f, .98f, .94f);
+			paint.fillColor = _whiteColor;
 			paint.Fill();
 			paint.strokeColor = color;
 			paint.lineWidth = .36f * unit;
@@ -383,6 +601,7 @@ namespace RDTransport.UI
 		private sealed class Marker
 		{
 			internal readonly Button Button;
+			internal readonly Label Name;
 			internal readonly Label Badge;
 			internal readonly VisualElement DepotIcon;
 			internal readonly VisualElement ColdIcon;
@@ -394,7 +613,7 @@ namespace RDTransport.UI
 				Button = Ui.Btn(parent, "town", () => select(town.Id));
 				Button.tooltip = town.Name;
 				FlagIcon = Ui.Icon(Button, "flag", "town-icon town-flag");
-				Ui.Text(Button, town.Name, "town-name");
+				Name = Ui.Text(Button, town.Name, "town-name");
 				DepotIcon = Ui.Icon(Button, "warehouse", "town-icon town-depot-icon");
 				ColdIcon = Ui.Icon(Button, "snowflake", "town-icon town-cold-icon");
 				Badge = Ui.Text(Button, "", "town-badge");

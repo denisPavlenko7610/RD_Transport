@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,14 +12,33 @@ namespace RDTransport.Infrastructure
 	public sealed class CompanySave
 	{
 		private const string Slot = "company";
+		private readonly string _directory;
 		private readonly FileSaveStorage _storage;
 		private readonly UnityJsonSaveSerializer _serializer = new();
 		private readonly SaveStore _store;
 
+		public static string DefaultDirectory => Path.Combine(UnityEngine.Application.persistentDataPath, "Dispatch");
+
 		public CompanySave(string directory)
 		{
-			_storage = new FileSaveStorage(directory);
+			_directory = Path.GetFullPath(directory);
+			_storage = new FileSaveStorage(_directory);
 			_store = new SaveStore(_storage, _serializer);
+		}
+
+		public string MoveDamagedSaveAside()
+		{
+			string primaryPath = Path.Combine(_directory, Slot + ".json");
+			string backupPath = primaryPath + ".bak";
+			if (!File.Exists(primaryPath) && !File.Exists(backupPath))
+				return null;
+
+			string archiveDirectory = Path.Combine(_directory, "Damaged-" +
+				DateTime.UtcNow.ToString("yyyyMMdd-HHmmssfff", CultureInfo.InvariantCulture) + "-" + Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(archiveDirectory);
+			MoveIfExists(primaryPath, archiveDirectory);
+			MoveIfExists(backupPath, archiveDirectory);
+			return archiveDirectory;
 		}
 
 		public async Awaitable<CompanySnapshot> LoadAsync(CancellationToken cancellationToken)
@@ -52,8 +72,15 @@ namespace RDTransport.Infrastructure
 			CompanySaveRules.UpgradeVersionOne(snapshot);
 			CompanySaveRules.UpgradeVersionTwo(snapshot);
 			CompanySaveRules.UpgradeVersionThree(snapshot);
+			CompanySaveRules.UpgradeVersionFour(snapshot);
 			if (!CompanySaveRules.IsValid(snapshot))
 				throw new InvalidSaveDataException("The company save has an unsupported version or invalid dispatch data.");
+		}
+
+		private static void MoveIfExists(string sourcePath, string destinationDirectory)
+		{
+			if (File.Exists(sourcePath))
+				File.Move(sourcePath, Path.Combine(destinationDirectory, Path.GetFileName(sourcePath)));
 		}
 	}
 }

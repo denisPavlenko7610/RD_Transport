@@ -33,7 +33,9 @@ The playable prototype is `Assets/_Project/Scenes/Dispatch.unity`. It has:
 - Light, dark, and automatic interface themes.
 - Manual dispatch, a return-leg preview, two depots, transfers, cold storage, regular lines, and six upgrade tracks.
 - An integer simulation clock at one game minute per two real seconds, with pause, 1×, and 2×.
-- A versioned local save (format 4, reads 1–3) that restores active trips, lines, reservations, and upgrades.
+- A versioned local save (format 5, reads 1–4) that restores active trips, lines, reservations, upgrades, town stock, demand,
+  and traded cargo.
+- Free trade on the Trade page: town stock, partial and mixed loads, demand prices, and unsold goods on board.
 - English text only, written in code.
 - A landscape layout that still follows desktop proportions. The clock stops when the game closes.
 
@@ -42,7 +44,7 @@ late delivery of an accepted order pays half. Road cost is charged at dispatch a
 order travels as one unit. A depot processes one order every three game minutes for a $20 fee. The first depot upgrade
 levels are defined in `UpgradeRules`, and prices in `DispatchSession`.
 
-Not built yet: town stock and partial loads, gameplay effects of the day phases, offline progress, territories,
+Not built yet: several stops in one trade trip, free trade on lines, gameplay effects of the day phases, offline progress, territories,
 founding towns, paint, and vehicles of the other territories.
 
 ## 3. Player loop
@@ -67,7 +69,8 @@ Every town has a stock of the goods it produces and a demand for goods it consum
 
 - **Stock** grows at a fixed rate up to a cap. Taking goods lowers it at once. When stock is full, production waits.
 - **Demand** is how many pallets a town still buys at full price. After it is met, the price steps down for each extra
-  pallet, to a floor of 40% (*start value*). Demand recovers with time.
+  pallet, to a floor of 40% (*start value*). Demand recovers with time. Each pallet's price rounds down. Sales at the
+  floor price do not delay the recovery further.
 - **Capacity** is the vehicle's pallet slots. One pallet uses one slot, except heavy goods.
 - **Amount to load** is limited by the smallest of stock left, free slots, and the player's choice. Fill takes the
   largest amount allowed. The stepper changes it by one.
@@ -76,6 +79,7 @@ Every town has a stock of the goods it produces and a demand for goods it consum
 
 Loading reserves the goods in one transaction, before the vehicle leaves. If any check fails, stock, cash, and cargo
 stay unchanged. Goods that do not sell stay on board and can go to another town.
+The price shown before departure counts vehicles that arrive earlier. A vehicle sent later can still change it.
 
 **Example.** Alder Quay holds 18 pallets of imports. A box truck has 14 slots and already carries 4 pallets of tools.
 Filling with imports loads 10, leaves 8 in town, and leaves no free slot.
@@ -158,9 +162,13 @@ than another in every figure.
 
 ### Map
 
-The map is larger than the screen. One finger pans, two fingers zoom between a territory view and a town view, and a
-double tap centers on a town or vehicle. Panning has inertia and stops at the territory edge. A follow button keeps the
-camera on a chosen vehicle. Zoom hides small labels before they overlap.
+The map is larger than the screen. A one-finger drag pans after an 8 dp movement slop; a drag that starts on a panel
+does not move the map, and a map drag does not select a town. Two fingers zoom between a territory view and a town view,
+and a double tap centers on a town or vehicle. Panning has inertia and stops at the territory edge. A follow button
+keeps the camera on a chosen vehicle until the player drags the map. Zoom hides town labels before they overlap, in this
+priority order: selected town, alerts, vehicles, then other towns.
+Vehicles follow road center lines through roundabouts and keep visual spacing when sharing a road. This rendering does not
+change trip timing: vehicles still reach each town at its quoted minute.
 
 ### Growing and founding towns
 
@@ -305,7 +313,10 @@ Turkish, Japanese, Korean, and Indonesian.
 - Commands check everything first and then change state. Settlements are recorded by ID and apply once.
 - Saves hold catalog IDs and mutable state, one block per territory. Save after purchases, departures, and arrivals, and
   on application pause.
-- New save formats must read format 4. Existing contracts, cash, vehicles, lines, and upgrades move to Alder Coast.
+- If saving fails while quitting, offer Retry or let the player exit without the latest changes.
+- If a company save cannot be loaded, offer Retry or a confirmed new company; move damaged save files to an archive and
+  keep them rather than deleting them.
+- New save formats must read formats 1–5. Existing contracts, cash, vehicles, lines, and upgrades move to Alder Coast.
 - `RD.Startup`, `RD.SceneFlow`, `RD.Settings`, and `RD.Save` provide boot, scenes, preferences, and storage. Assembly
   boundaries are defined in [AGENTS.md](../AGENTS.md).
 

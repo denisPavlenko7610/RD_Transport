@@ -65,6 +65,7 @@
 
     /* Map overlays and the dark frame look the same in both themes. */
     --white: #fffaf0;
+    --transparent: transparent;
     --chrome-text: #cfe2e6;
     --chrome-muted: #9dbbc2;
     --chrome-off: #7898a1;
@@ -477,6 +478,10 @@
 /* ---------- Map ---------- */
 
 .map {
+    /* The route painter reads these. An element sees only the custom properties of its own rules. */
+    --map-delivery: var(--route-delivery);
+    --map-pickup: var(--route-pickup);
+    --map-white: var(--white);
     flex-grow: 1;
     flex-basis: 0;
     min-height: 0;
@@ -502,6 +507,12 @@
 
 .map-title-main { font-size: 18px; letter-spacing: 1.5px; color: var(--white); }
 .map-title-sub { margin-top: -2px; font-size: 12px; color: var(--chrome-muted); }
+
+.map-follow {
+    position: absolute;
+    right: 14px;
+    top: 64px;
+}
 
 .legend {
     position: absolute;
@@ -557,6 +568,11 @@
 .town-flag { margin-left: 0; margin-right: 5px; -unity-background-image-tint-color: var(--glow-accent); }
 .town-selected .town-icon { -unity-background-image-tint-color: var(--white); }
 
+/* A tag whose name is hidden keeps only its badge. Names switch at once, so the tag must not fade behind them. */
+.town { transition-duration: 0s; }
+.town-quiet { --btn-bg: transparent; --btn-border: transparent; }
+.town-quiet .town-icon { visibility: hidden; }
+
 .town-badge {
     position: absolute;
     top: -12px;
@@ -592,7 +608,7 @@
     --btn-bg-hover: var(--glass-2);
     --btn-bg-active: var(--glass-3);
     --btn-border: var(--glass-2);
-    width: 226px;
+    width: 240px;
     flex-shrink: 0;
     height: 70px;
     margin-right: 10px;
@@ -615,12 +631,12 @@
 .fleet-name { font-size: 16px; color: var(--white); }
 .fleet-cold { width: 14px; height: 14px; margin-left: 5px; -unity-background-image-tint-color: var(--glow-cold); }
 .fleet-meta { margin-top: 1px; font-size: 13px; color: var(--chrome-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.fleet-cap { flex-direction: row; align-items: center; }
+.fleet-cap { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 5px; }
 .fleet-cap-icon { width: 13px; height: 13px; margin-right: 3px; -unity-background-image-tint-color: var(--chrome-muted); }
 .fleet-cap-text { font-size: 14px; color: var(--chrome-text); }
 .fleet-progress { margin-top: 5px; height: 5px; background-color: var(--glass-2); }
 .fleet-progress .progress-fill { background-color: var(--glow-accent); }
-.fleet-progress .progress-ghost { background-color: transparent; }
+.fleet-progress .progress-ghost { background-color: var(--transparent); }
 
 .buy-card {
     --btn-bg: var(--glass);
@@ -657,8 +673,8 @@
     border-radius: 11px 11px 0 0;
 }
 
-.tab-icon { margin-right: 7px; -unity-background-image-tint-color: var(--faint); }
-.tab-text { font-size: 15px; color: var(--muted); }
+.tab-icon { width: 16px; height: 16px; margin-right: 4px; -unity-background-image-tint-color: var(--icon); }
+.tab-text { font-size: 14px; color: var(--muted); }
 .tab.selected { --btn-bg: var(--paper); --btn-bg-hover: var(--paper); --btn-bg-active: var(--paper); }
 .tab.selected .tab-icon { -unity-background-image-tint-color: var(--accent-dark); }
 .tab.selected .tab-text { color: var(--title); }
@@ -677,7 +693,7 @@
 /* Scroll bars: thin, no arrows. */
 .dispatch .unity-scroller__low-button, .dispatch .unity-scroller__high-button { display: none; }
 .dispatch .unity-scroll-view__vertical-scroller { width: 8px; margin-left: 2px; }
-.dispatch .unity-base-slider__tracker { background-color: transparent; border-width: 0; }
+.dispatch .unity-base-slider__tracker { background-color: var(--transparent); border-width: 0; }
 .dispatch .unity-base-slider__dragger { background-color: var(--scroll); border-width: 0; border-radius: 4px; }
 .dispatch .unity-base-slider__dragger:hover { background-color: var(--scroll-hover); }
 
@@ -721,6 +737,21 @@
 .contract-due { font-size: 12px; color: var(--muted); -unity-text-align: middle-left; }
 .contract-side { align-items: flex-end; margin-left: 8px; }
 .contract-pay { margin-bottom: 2px; font-size: 26px; color: var(--accent-dark); }
+
+/* ---------- Loading page ---------- */
+
+.load-slots { font-size: 15px; }
+.load-free { font-size: 14px; }
+.load-bar { flex-shrink: 0; height: 10px; }
+.load-target { flex-shrink: 0; margin: 8px 0; }
+.load-step { width: 48px; height: 48px; }
+.load-row { margin-bottom: 8px; padding: 8px 10px; }
+.load-top { flex-direction: row; align-items: center; }
+.load-cold { background-color: var(--cold-light); }
+.load-controls { flex-direction: row; align-items: center; margin-top: 6px; }
+.load-amount { width: 64px; -unity-text-align: middle-center; }
+.load-fill { flex-grow: 1; height: 48px; margin-top: 0; margin-left: 10px; }
+.load-send { height: 48px; }
 
 /* ---------- Pills ---------- */
 
@@ -769,8 +800,8 @@
 .leg { flex-direction: row; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
 .leg-icon { width: 16px; height: 16px; margin-right: 4px; }
 .leg-from { -unity-background-image-tint-color: var(--teal); }
-.leg-to { -unity-background-image-tint-color: var(--accent); }
-.leg-arrow { width: 16px; height: 16px; margin: 0 8px; -unity-background-image-tint-color: var(--faint); }
+.leg-to { -unity-background-image-tint-color: var(--accent-dark); }
+.leg-arrow { width: 16px; height: 16px; margin: 0 8px; -unity-background-image-tint-color: var(--icon); }
 .leg-name { font-size: 16px; color: var(--title); }
 .leg-via { margin-left: 10px; font-size: 12px; color: var(--muted); }
 
@@ -951,6 +982,33 @@
 .splash-icon { width: 48px; height: 48px; }
 .splash-name { font-size: 40px; letter-spacing: 5px; color: var(--white); }
 .splash-status { margin-top: 8px; max-width: 520px; font-size: 15px; color: var(--chrome-muted); white-space: normal; -unity-text-align: middle-center; }
+.splash-actions { flex-direction: row; flex-wrap: wrap; justify-content: center; margin-top: 20px; }
+.splash-action { min-height: 48px; margin: 4px; padding: 0 16px; }
+
+.quit-save-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background-color: var(--shade);
+}
+
+.quit-save-dialog {
+    width: 100%;
+    max-width: 540px;
+    padding: 24px;
+    background-color: var(--paper);
+    border-radius: 18px;
+    border-width: 1px;
+    border-color: var(--line);
+}
+
+.quit-save-title { font-size: 24px; color: var(--title); -unity-font-definition: url("Fonts/BarlowCondensed-Bold.ttf"); }
+.quit-save-message { margin-top: 10px; font-size: 16px; color: var(--muted); white-space: normal; }
 
 /* ---------- Truck shop ---------- */
 

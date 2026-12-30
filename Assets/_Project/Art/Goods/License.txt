@@ -1,0 +1,13 @@
+Alder Coast goods artwork
+=========================
+
+Asset: pallets.png (Alder Coast goods cells)
+Source: Tools/MapRenderer/world.js (G.imports, G.grain, G.tools, G.paper, G.salt, G.seafood, G.dairy and
+G.produce).
+Rendered with Three.js 0.170.0.
+
+Provenance: Original geometry and procedural materials authored for RD_Transport. These cells contain no third-party
+art, models, or textures; no external art license applies.
+
+Rendering dependency: Three.js 0.170.0 is used only by the authoring tool under the MIT license. It is not embedded in
+the rendered image. See https://github.com/mrdoob/three.js/blob/r170/LICENSE.

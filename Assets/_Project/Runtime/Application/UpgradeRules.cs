@@ -53,6 +53,16 @@ namespace RDTransport.Application
 		public static int TruckCapacity(TruckSnapshot truck) =>
 			Region.TruckTypes[truck.type].Capacity + truck.upgrades.capacity * TruckPalletsPerLevel;
 
+		/// <summary>Traded pallets on board. Contract loads are not included.</summary>
+		public static int TradedPallets(TruckSnapshot truck)
+		{
+			int pallets = 0;
+			foreach (CargoSnapshot lot in truck.cargo)
+				pallets += lot.pallets;
+
+			return pallets;
+		}
+
 		internal static int SpeedPercent(int type, int level) => Region.TruckTypes[type].Speed * (100 + level * SpeedPerLevel) / 100;
 		internal static int RoadCostPercent(int type, int level) => Region.TruckTypes[type].RoadCost * (100 - level * SavingsPerLevel) / 100;
 

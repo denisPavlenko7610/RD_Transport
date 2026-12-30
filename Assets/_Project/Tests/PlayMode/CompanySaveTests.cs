@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using System.Threading;
 using NUnit.Framework;
+using RD.Save;
 using RDTransport.Application;
 using RDTransport.Infrastructure;
 using UnityEngine;
@@ -62,6 +63,63 @@ namespace RDTransport.Tests
 				}
 			}
 		}
+
+		[UnityTest]
+		public IEnumerator DamagedSaveCanBeRetriedAndArchivedBeforeStartingOver()
+		{
+			string directory = Path.Combine(Path.GetTempPath(), "RDTransport-damaged-" + Guid.NewGuid().ToString("N"));
+			string primaryPath = Path.Combine(directory, "company.json");
+			string backupPath = primaryPath + ".bak";
+			const string damagedPrimary = "damaged primary";
+			const string damagedBackup = "damaged backup";
+			Directory.CreateDirectory(directory);
+			File.WriteAllText(primaryPath, damagedPrimary);
+			File.WriteAllText(backupPath, damagedBackup);
+			try
+			{
+				CompanySave save = new(directory);
+				Awaitable<CompanySnapshot>.Awaiter firstLoad = save.LoadAsync(CancellationToken.None).GetAwaiter();
+				while (!firstLoad.IsCompleted)
+					yield return null;
+
+				Assert.Throws<InvalidSaveDataException>(() => firstLoad.GetResult());
+
+				Awaitable<CompanySnapshot>.Awaiter retry = save.LoadAsync(CancellationToken.None).GetAwaiter();
+				while (!retry.IsCompleted)
+					yield return null;
+
+				Assert.Throws<InvalidSaveDataException>(() => retry.GetResult());
+
+				string archiveDirectory = save.MoveDamagedSaveAside();
+				Assert.That(archiveDirectory, Is.Not.Null.And.Not.Empty);
+				Assert.That(File.Exists(primaryPath), Is.False);
+				Assert.That(File.Exists(backupPath), Is.False);
+				Assert.That(File.ReadAllText(Path.Combine(archiveDirectory, "company.json")), Is.EqualTo(damagedPrimary));
+				Assert.That(File.ReadAllText(Path.Combine(archiveDirectory, "company.json.bak")), Is.EqualTo(damagedBackup));
+
+				Awaitable<CompanySnapshot>.Awaiter newCompany = save.LoadAsync(CancellationToken.None).GetAwaiter();
+				while (!newCompany.IsCompleted)
+					yield return null;
+
+				CompanySnapshot snapshot = newCompany.GetResult();
+				Assert.That(snapshot.version, Is.EqualTo(CompanySnapshot.CurrentVersion));
+
+				Awaitable.Awaiter write = save.WriteAsync(snapshot, CancellationToken.None).GetAwaiter();
+				while (!write.IsCompleted)
+					yield return null;
+
+				write.GetResult();
+				Assert.That(File.Exists(primaryPath), Is.True);
+				Assert.That(File.ReadAllText(Path.Combine(archiveDirectory, "company.json")), Is.EqualTo(damagedPrimary));
+				Assert.That(File.ReadAllText(Path.Combine(archiveDirectory, "company.json.bak")), Is.EqualTo(damagedBackup));
+			}
+			finally
+			{
+				if (Directory.Exists(directory))
+					Directory.Delete(directory, true);
+			}
+		}
+
 		[UnityTest]
 		public IEnumerator OldSaveUpgradesAndKeepsAnActiveTrip()
 		{

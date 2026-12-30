@@ -2,7 +2,9 @@
   "name": "RDTransport.EditModeTests",
   "references": [
     "RDTransport.Application",
-    "RDTransport.Core"
+    "RDTransport.Core",
+    "RDTransport.Infrastructure",
+    "RDTransport.Editor"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

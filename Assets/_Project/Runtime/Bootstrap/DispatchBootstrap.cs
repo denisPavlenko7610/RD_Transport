@@ -31,6 +31,7 @@ namespace RDTransport.Bootstrap
 		private GameObject _panelObject;
 		private readonly SimulationClock _clock = new();
 		private bool _ready;
+		private bool _loadingCompany;
 		private bool _writing;
 		private bool _writePending;
 		private bool _quitting;
@@ -38,20 +39,29 @@ namespace RDTransport.Bootstrap
 
 		private async void Start()
 		{
-			CancellationToken token = destroyCancellationToken;
 			_settings = new SettingsService(new PlayerPrefsKeyValueStore("rd-transport."));
 			VisualElement root = CreatePanel();
 			_safeArea = new SafeAreaPadding(root);
-			Label loading = DispatchScreen.ShowSplash(root, "Loading company…");
+			await LoadCompanyAsync(root);
+		}
 
+		private async Awaitable LoadCompanyAsync(VisualElement root)
+		{
+			if (_loadingCompany)
+				return;
+
+			_loadingCompany = true;
+			CancellationToken token = destroyCancellationToken;
+			DispatchScreen.ShowSplash(root, "Loading company…");
 			try
 			{
-				_save = new CompanySave(Path.Combine(UnityEngine.Application.persistentDataPath, "Dispatch"));
+				_save ??= new CompanySave(CompanySave.DefaultDirectory);
 				LoadCompany load = new(_save);
-				_startup = new StartupPipeline(new[] { load });
-				await _startup.StartAsync(token);
+				StartupPipeline startup = new(new[] { load });
+				await startup.StartAsync(token);
 				token.ThrowIfCancellationRequested();
 
+				_startup = startup;
 				_session = load.Session;
 				root.Clear();
 				_screen = new DispatchScreen(root, _session, QueueSave, SetSpeed,
@@ -66,7 +76,73 @@ namespace RDTransport.Bootstrap
 			catch (Exception exception)
 			{
 				Debug.LogException(exception);
-				loading.text = "The company could not be loaded. Reopen the dispatch scene to retry. The save was kept.";
+				ShowSaveRecovery(root, "The company could not be loaded. The save was kept.");
+			}
+			finally
+			{
+				_loadingCompany = false;
+			}
+		}
+
+		private async void RetryCompany(VisualElement root)
+		{
+			await LoadCompanyAsync(root);
+		}
+
+		private void ConfirmNewCompany(VisualElement root)
+		{
+			DispatchScreen.ShowNewCompanyConfirmation(root, () => StartNewCompany(root), () =>
+				ShowSaveRecovery(root, "The company could not be loaded. The save was kept."));
+		}
+
+		private async void StartNewCompany(VisualElement root)
+		{
+			try
+			{
+				_save.MoveDamagedSaveAside();
+			}
+			catch (Exception exception)
+			{
+				Debug.LogException(exception);
+				ShowSaveRecovery(root, "The damaged save could not be moved. Your files were kept.");
+				return;
+			}
+
+			await LoadCompanyAsync(root);
+		}
+
+		private void ShowSaveRecovery(VisualElement root, string message)
+		{
+			DispatchScreen.ShowSaveRecovery(root, message, () => RetryCompany(root), () => ConfirmNewCompany(root));
+		}
+
+		private void RetryQuitSave()
+		{
+			_screen.CloseQuitSaveFailure();
+			_quitting = true;
+			QueueSave();
+		}
+
+		private async void LeaveWithoutSaving()
+		{
+			_quitting = true;
+			CancellationToken token = destroyCancellationToken;
+			try
+			{
+				await _startup.StopAsync(token);
+				token.ThrowIfCancellationRequested();
+				_screen.CloseQuitSaveFailure();
+				_quitAllowed = true;
+				UnityEngine.Application.Quit();
+			}
+			catch (OperationCanceledException) when (token.IsCancellationRequested)
+			{
+			}
+			catch (Exception exception)
+			{
+				Debug.LogException(exception);
+				_quitting = false;
+				_screen.ShowQuitSaveFailure(RetryQuitSave, LeaveWithoutSaving);
 			}
 		}
 
@@ -191,9 +267,13 @@ namespace RDTransport.Bootstrap
 			}
 			catch (Exception exception)
 			{
-				Debug.LogException(exception);
+				Debug.LogWarning("Company save failed: " + exception);
+				bool wasQuitting = _quitting;
 				_quitting = false;
-				_screen.SaveStatus("Save failed · retry with Save now");
+				if (wasQuitting)
+					_screen.ShowQuitSaveFailure(RetryQuitSave, LeaveWithoutSaving);
+				else
+					_screen.SaveStatus("Save failed · retry with Save now");
 			}
 			finally
 			{

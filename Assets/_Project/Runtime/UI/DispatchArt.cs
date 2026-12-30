@@ -53,6 +53,15 @@ namespace RDTransport.UI
 			return cell;
 		}
 
+		/// <summary>The picture of a traded good. The sheet starts with the goods of the catalog, in the same order.</summary>
+		internal static SpriteCell TradeGood(int good)
+		{
+			SpriteCell cell = new("good-art", 4, 3);
+			cell.SetSheet("goods");
+			cell.SetCell(good);
+			return cell;
+		}
+
 		internal static SpriteCell Good(int contract)
 		{
 			SpriteCell cell = new("good-art", 4, 3);
