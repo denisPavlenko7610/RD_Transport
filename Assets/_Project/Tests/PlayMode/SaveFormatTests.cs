@@ -132,6 +132,25 @@ namespace RDTransport.Tests
 			Assert.That(settled.Cash, Is.EqualTo(DispatchSession.PrepaidDeliveryPayout));
 		}
 
+		[UnityTest]
+		public IEnumerator TwoPurchasedVansAndTheirNextPriceSurviveReload()
+		{
+			DispatchSession session = new(DispatchSession.NewCompany());
+			Assert.That(session.TruckPrice(0), Is.EqualTo(250));
+			Assert.That(session.BuyTruck(0), Is.True);
+			Assert.That(session.TruckPrice(0), Is.EqualTo(313));
+			Assert.That(session.BuyTruck(0), Is.True);
+			Assert.That(session.Cash, Is.EqualTo(137));
+			Assert.That(session.CanBuyTruck(0), Is.False);
+
+			CompanySnapshot loaded = null;
+			yield return Load(JsonUtility.ToJson(session.Capture()), snapshot => loaded = snapshot);
+			DispatchSession restored = new(loaded);
+			Assert.That(restored.CountTrucks(0), Is.EqualTo(3));
+			Assert.That(restored.TruckPrice(0), Is.EqualTo(375));
+			Assert.That(restored.Cash, Is.EqualTo(session.Cash));
+		}
+
 		private static string OldSave(int version)
 		{
 			int orders = version < 3 ? 12 : 16;

@@ -122,13 +122,15 @@ may fill one contract.
 ## 5. Vehicles
 
 A vehicle belongs to one territory and carries one trip at a time. The player may own several of one model, up to 12
-vehicles per territory (*start value*). The shop shows a large sprite,
+vehicles per territory (*start value*). The first Coastal Van is granted at the start. Buying another vehicle of
+a model costs its base price plus 25% of that price for every previous purchase of the same model, rounded up
+to a whole dollar. The shop shows the next purchase price, a large sprite,
 slots, speed, running cost, and which goods it can carry. Each territory sells its own models. There are 24 in total.
 All prices, slots, and roles are *start values*.
 
 | Territory | Vehicle | Slots | Price | Role |
 |---|---|---:|---:|---|
-| Alder Coast | Coastal Van | 6 | Owned at start | Small, quick loads |
+| Alder Coast | Coastal Van | 6 | $250 | Small, quick loads |
 | | Reefer | 12 | $560 | Chilled goods |
 | | Box Truck | 14 | $850 | First bulk vehicle |
 | | Electric Truck | 10 | $1,400 | Low cost, quiet at night |

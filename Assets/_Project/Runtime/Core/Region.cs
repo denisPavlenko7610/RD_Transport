@@ -44,7 +44,7 @@ namespace RDTransport.Core
 
 		public static IReadOnlyList<TruckType> TruckTypes { get; } = Array.AsReadOnly(new TruckType[]
 		{
-			new("Coastal Van", 6, 0),
+			new("Coastal Van", 6, 250),
 			new("Box Truck", 14, 850, Speed: 90, RoadCost: 115),
 			new("Reefer", 12, 560, true, 20, 95),
 			new("Electric Truck", 10, 1400, Speed: 105, RoadCost: 50),

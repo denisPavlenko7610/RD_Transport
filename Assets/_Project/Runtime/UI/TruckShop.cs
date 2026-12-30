@@ -111,10 +111,9 @@ namespace RDTransport.UI
 				Ui.Show(_owned, owned > 0);
 				_owned.text = $"Owned: {owned}";
 
-				int price = Region.TruckTypes[_type].Price;
+				int price = session.TruckPrice(_type);
 				int missing = price - session.Cash;
-				_price.text = _type == 0 ? "Starter vehicle"
-					: session.TruckCount >= DispatchSession.MaxFleet ? "Fleet is full"
+				_price.text = session.TruckCount >= DispatchSession.MaxFleet ? "Fleet is full"
 					: missing > 0 ? $"${price:N0} · {missing:N0} short"
 					: $"Buy for ${price:N0}";
 				_buy.SetEnabled(session.CanBuyTruck(_type));

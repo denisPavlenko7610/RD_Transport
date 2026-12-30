@@ -50,7 +50,15 @@ namespace RDTransport.Application
 		public int Cash => _state.cash;
 		public int TruckCount => _state.trucks.Length;
 		public int CountTrucks(int type) => _state.trucks.Count(truck => truck.type == type);
-		public bool CanBuyTruck(int type) => type > 0 && type < Region.TruckTypes.Count && TruckCount < MaxFleet && Cash >= Region.TruckTypes[type].Price;
+		public bool CanBuyTruck(int type) =>
+			type >= 0 && type < Region.TruckTypes.Count && TruckCount < MaxFleet && Cash >= TruckPrice(type);
+
+		public int TruckPrice(int type)
+		{
+			int price = Region.TruckTypes[type].Price;
+			int previousPurchases = CountTrucks(type) - (type == 0 ? 1 : 0);
+			return price + (price * previousPurchases + 3) / 4;
+		}
 		public bool RidgeOpen => _state.ridgeDepot;
 		public bool CanOpenRidge => !RidgeOpen && Cash >= DepotPrice && Array.IndexOf(_state.orders, OrderStatus.Delivered) >= 0;
 
@@ -140,7 +148,7 @@ namespace RDTransport.Application
 			TruckSnapshot[] fleet = new TruckSnapshot[TruckCount + 1];
 			Array.Copy(_state.trucks, fleet, TruckCount);
 			fleet[TruckCount] = new TruckSnapshot { type = type };
-			_state.cash -= Region.TruckTypes[type].Price;
+			_state.cash -= TruckPrice(type);
 			_state.trucks = fleet;
 			return true;
 		}
