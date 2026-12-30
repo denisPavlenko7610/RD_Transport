@@ -73,6 +73,7 @@ namespace RDTransport.Infrastructure
 			CompanySaveRules.UpgradeVersionTwo(snapshot);
 			CompanySaveRules.UpgradeVersionThree(snapshot);
 			CompanySaveRules.UpgradeVersionFour(snapshot);
+			CompanySaveRules.MatchTradeCatalog(snapshot);
 			// Status 5 was the clock-limit refusal in older saves.
 			if (snapshot?.trucks != null)
 			{

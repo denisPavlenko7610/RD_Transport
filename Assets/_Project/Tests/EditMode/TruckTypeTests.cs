@@ -31,7 +31,7 @@ namespace RDTransport.Tests
 			DispatchQuote electric = session.Quote(0, 2);
 
 			Assert.That(express.Arrival, Is.LessThan(van.Arrival));
-			Assert.That(express.Cost, Is.GreaterThan(van.Cost));
+			Assert.That(express.Cost * Region.TruckTypes[0].Capacity, Is.GreaterThan(van.Cost * Region.TruckTypes[5].Capacity), "cost per slot");
 			Assert.That(electric.Cost, Is.EqualTo(van.Cost / 2));
 		}
 

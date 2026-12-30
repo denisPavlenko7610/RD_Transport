@@ -73,7 +73,7 @@ Luna is for easier tasks. GPT Terra (pictures and computer use) suits `Sonnet / 
 |---|---|
 | `Junie Lite / Luna` | None |
 | `Sonnet / Sol` | T02, T06, T10, T11, T12, T15, T17, T19, T24, T25, T26, T27, T29, T30, T37–T38, T41, T44–T56, T58, T68–T74, T76–T83, T86–T104, T106–T107, T109–T116, T118–T128, T130–T133, T135–T144, T147–T148, T150, T152–T165, T169–T170, T173–T186, T190–T191, T194–T207, T211–T212, T215–T228, T232–T233, T235–T246, T248–T250, T252–T255 |
-| `Opus / Astra` | T13, T14, T18, T20, T21, T22, T23, T36, T39–T40, T42–T43, T75, T84–T85, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
+| `Opus / Astra` | T13, T14, T18, T20, T21, T22, T23, T36, T39–T40, T42–T43, T75, T84, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
 | `Owner` | T31, T256, T257 |
 
 <a id="queue"></a>
@@ -536,12 +536,14 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   color and string key; heavy goods use two slots.
   - Depends on: T07.
   - Accept: a test compares the catalog with the GDD table and `Strings.csv`.
-- [ ] `Opus / Astra` **T85 Production and demand of the six towns.** Assign producers and consumers of the eight Alder
+- [x] **T85 Production and demand of the six towns.** Assign producers and consumers of the eight Alder
   Coast goods with rates and caps, so that every town has a useful return load.
   - Depends on: T07.
   - Accept: a report shows profit per slot and minute for every pair; no single route wins everywhere.
-  - Progress: `TradeCatalog` has start values, and every town sells a good to every other town (tested). Remaining: the
-    profit report and balance. When caps shrink, clamp the saved amounts on load.
+  - Done: `BalanceTests` drives all 8 trucks on all 15 routes for 16 game hours in the real simulation and prints profit
+    per minute and per slot. The van earns on every route, every other truck beats all cheaper ones on some route, and
+    no route or truck wins everywhere. Express Van is now 5 slots, 170% speed, and 90% road cost. Contracts and several
+    trucks on one route are not part of the report; T108 covers long play.
 - [ ] `Sonnet / Sol` **T86 Price steps shown before loading.** Show how many pallets sell at full price and what the
   next ones pay.
   - Depends on: T07, T10.

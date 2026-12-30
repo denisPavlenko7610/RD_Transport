@@ -21,17 +21,17 @@ namespace RDTransport.Tests
 			Assert.That(plan.Block, Is.Null);
 			Assert.That((plan.Loading, plan.Free, plan.Selling, plan.Staying), Is.EqualTo((6, 0, 6, 0)));
 			Assert.That(plan.Quote.Cost, Is.EqualTo(80));
-			Assert.That(plan.Quote.Payout, Is.EqualTo(6 * 32));
+			Assert.That(plan.Quote.Payout, Is.EqualTo(6 * 20));
 
 			Assert.That(session.SendTrade(0, 1, Load((Imports, 6))), Is.True);
 			Assert.That(session.Cash, Is.EqualTo(620));
 			Assert.That(session.StockLeft(0, Imports), Is.EqualTo(12));
-			Assert.That(session.ExpectedSale(0), Is.EqualTo(192));
+			Assert.That(session.ExpectedSale(0), Is.EqualTo(120));
 			AdvanceTo(session, 12);
-			Assert.That(session.Cash, Is.EqualTo(812));
+			Assert.That(session.Cash, Is.EqualTo(740));
 			Assert.That(session.Truck(0).cargo, Is.Empty);
 			Assert.That(session.TryTakeSale(out TradeSale sale), Is.True);
-			Assert.That(sale, Is.EqualTo(new TradeSale(0, 1, 6, 192)));
+			Assert.That(sale, Is.EqualTo(new TradeSale(0, 1, 6, 120)));
 			Assert.That(session.TryTakeSale(out _), Is.False);
 			AssertRestores(session);
 		}
@@ -42,15 +42,15 @@ namespace RDTransport.Tests
 			CompanySnapshot company = DispatchSession.NewCompany();
 			company.trucks = new[] { new TruckSnapshot(), new TruckSnapshot { type = Region.BoxTruck }, new TruckSnapshot { type = 5 } };
 			DispatchSession session = new(company);
-			Assert.That(session.SendTrade(1, 1, Load((Imports, 8))), Is.True);
-			Assert.That(session.SendTrade(2, 1, Load((Imports, 4))), Is.True);
-			int expected = session.PlanTrade(0, 1, Load((Imports, 6))).Quote.Payout;
-			Assert.That(expected, Is.LessThan(6 * 32));
-			Assert.That(session.SendTrade(0, 1, Load((Imports, 6))), Is.True);
+			Assert.That(session.SendTrade(1, 5, Load((Imports, 8))), Is.True);
+			Assert.That(session.SendTrade(2, 5, Load((Imports, 4))), Is.True);
+			int expected = session.PlanTrade(0, 5, Load((Imports, 6))).Quote.Payout;
+			Assert.That(expected, Is.LessThan(6 * 27));
+			Assert.That(session.SendTrade(0, 5, Load((Imports, 6))), Is.True);
 
 			int[] forecasts = { session.ExpectedSale(0), session.ExpectedSale(1), session.ExpectedSale(2) };
 			Assert.That(forecasts[0], Is.EqualTo(expected));
-			AdvanceTo(session, 20);
+			AdvanceTo(session, 40);
 			int[] sales = new int[3];
 			while (session.TryTakeSale(out TradeSale sale))
 				sales[sale.Truck] = sale.Income;
@@ -96,7 +96,7 @@ namespace RDTransport.Tests
 			session = AssertRestores(session);
 			int cash = session.Cash;
 			AdvanceTo(session, 22);
-			Assert.That(session.Cash, Is.EqualTo(cash + 6 * 26));
+			Assert.That(session.Cash, Is.EqualTo(cash + 6 * 28));
 			Assert.That(session.PalletsAboard(0), Is.Zero);
 		}
 
@@ -121,7 +121,7 @@ namespace RDTransport.Tests
 		public void DamagedTradeDataIsRejected()
 		{
 			Assert.That(IsValid(_ => { }), Is.True);
-			Assert.That(IsValid(save => save.stocks[0].pallets = 25), Is.False);
+			Assert.That(IsValid(save => save.stocks[0].pallets = 41), Is.False);
 			Assert.That(IsValid(save => save.stocks[1].good = Paper), Is.False);
 			Assert.That(IsValid(save => save.demands[0].sold = -1), Is.False);
 			Assert.That(IsValid(save => save.demands = null), Is.False);
@@ -133,6 +133,26 @@ namespace RDTransport.Tests
 			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(Tools, 3, 1)), Is.False);
 			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(Seafood, 3, -1)), Is.False);
 			Assert.That(IsValid(save => save.trucks[0].cargo = Lot(8, 3, -1)), Is.False);
+		}
+
+		[Test]
+		public void SaveWithAnOlderCatalogKeepsItsKnownGoodsWithinTheNewCaps()
+		{
+			CompanySnapshot save = DispatchSession.NewCompany();
+			save.stocks = new[]
+			{
+				new StockSnapshot { town = 0, good = Imports, pallets = 99, progress = 3 },
+				new StockSnapshot { town = 4, good = Tools, pallets = 7, progress = 1 },
+				new StockSnapshot { town = 0, good = 9, pallets = 5 }
+			};
+			save.demands = new[] { new DemandSnapshot { town = 1, good = Imports, sold = 4, progress = 90 } };
+			CompanySaveRules.MatchTradeCatalog(save);
+
+			DispatchSession session = new(save);
+			Assert.That(session.StockLeft(0, Imports), Is.EqualTo(40));
+			Assert.That(session.StockLeft(4, Tools), Is.EqualTo(7));
+			Assert.That(session.StockLeft(1, 1), Is.EqualTo(DispatchSession.NewCompany().stocks.First(stock => stock.town == 1).pallets));
+			Assert.That(save.demands.First(entry => entry.town == 1 && entry.good == Imports).sold, Is.EqualTo(4));
 		}
 
 		private static bool IsValid(System.Action<CompanySnapshot> damage)

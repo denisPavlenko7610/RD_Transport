@@ -94,6 +94,21 @@ Each territory produces eight goods that no other territory makes. That gives 40
 | Emerald Delta | Rice, bananas, coconuts, tea, silk, bamboo, pearls, lanterns | Bananas: chilled; lanterns: fragile |
 | Metro Bay | Glass, machine parts, electronics, medicine, robots, sofas, batteries, clothing | Medicine: chilled; glass, electronics: fragile; machine parts: heavy |
 
+Alder Coast towns make these goods. Every pair of towns has dry goods to carry both ways. The amounts are *start values*:
+large is a pallet every 2 minutes up to 40, medium every 4 up to 24, and small every 6 up to 16.
+
+| Town | Makes |
+|---|---|
+| Alder Quay | Imports and seafood (large) |
+| North Weir | Grain (large), paper and dairy (small) |
+| Ridge Junction | Produce (large), grain and tools (medium) |
+| Foxbridge | Paper (large), tools (medium), produce (small) |
+| Slateford | Tools and salt (large), dairy (small) |
+| Saltmere | Salt (large), grain and seafood (small) |
+
+A town buys the goods it does not make, with one of three demands (*start values*). Bulk pays full price for 20 pallets and
+then 2% less for each more. Regular does so for 10 pallets and 4%, niche for 5 pallets and 8%.
+
 Towns in a territory buy local goods from the start. Goods from other territories arrive through exports (section 6), sell
 for more, and are needed for the last growth stage of a town. A heavy pallet uses two slots, except in a vehicle built
 for heavy loads.
@@ -118,7 +133,7 @@ All prices, slots, and roles are *start values*.
 | | Box Truck | 14 | $850 | First bulk vehicle |
 | | Electric Truck | 10 | $1,400 | Low cost, quiet at night |
 | | Semi Trailer | 26 | $3,200 | Long dry routes |
-| | Express Van | 4 | $420 | The fastest truck, for tight deadlines |
+| | Express Van | 5 | $420 | The fastest truck, for tight deadlines |
 | | Flatbed Truck | 18 | $1,250 | Heavy dry loads, slow |
 | | Reefer Semi | 22 | $2,600 | Large chilled loads |
 | Frostfjord | Snowcat | 8 | $2,900 | Ignores snowfall; chilled |
@@ -144,7 +159,7 @@ than another in every figure.
 | Vehicle | Speed | Road cost | Fixed cost per trip |
 |---|---:|---:|---:|
 | Coastal Van | 100% | 100% | — |
-| Express Van | 150% | 110% | — |
+| Express Van | 170% | 90% | — |
 | Electric Truck | 105% | 50% | — |
 | Reefer | 95% | 100% | $20 |
 | Box Truck | 90% | 115% | — |
@@ -231,6 +246,8 @@ them on.
   times its most expensive ordinary purchase.
 - If the player owns a vehicle, has less cash than the cheapest trip, and has nothing in transit, one local
   delivery is offered with its road cost prepaid. The company can always recover.
+- On Alder Coast, back-and-forth trade with the Coastal Van earns money on every route. Every other truck beats all cheaper
+  trucks on at least one route, and no truck or route is best everywhere. `BalanceTests` checks this.
 - Keep the round-trip lesson from the prototype: an outward load alone earns a little, and a good return load earns
   clearly more.
 

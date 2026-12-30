@@ -82,6 +82,44 @@ namespace RDTransport.Application
 			}
 		}
 
+		/// <summary>Keeps what the save knows about each town and good, cut to the current caps. New entries get start values.</summary>
+		internal static void MatchCatalog(CompanySnapshot save)
+		{
+			StockSnapshot[] stocks = save.stocks;
+			DemandSnapshot[] demands = save.demands;
+			Reset(save);
+			for (int index = 0; index < save.stocks.Length; index++)
+			{
+				Supply supply = TradeCatalog.Supplies[index];
+				int saved = Array.FindIndex(stocks, stock => stock.town == supply.Town && stock.good == supply.Good);
+				if (saved < 0)
+					continue;
+
+				save.stocks[index] = stocks[saved];
+				if (stocks[saved].pallets >= supply.Production.Cap)
+				{
+					save.stocks[index].pallets = supply.Production.Cap;
+					save.stocks[index].progress = 0;
+				}
+				else
+				{
+					save.stocks[index].progress = Math.Min(stocks[saved].progress, supply.Production.TicksPerPallet - 1);
+				}
+			}
+
+			for (int index = 0; index < save.demands.Length; index++)
+			{
+				Demand demand = TradeCatalog.Demands[index];
+				int saved = Array.FindIndex(demands, entry => entry.town == demand.Town && entry.good == demand.Good);
+				if (saved < 0)
+					continue;
+
+				save.demands[index] = demands[saved];
+				save.demands[index].sold = Math.Min(demands[saved].sold, demand.Consumption.SaturatedAt);
+				save.demands[index].progress = Math.Min(demands[saved].progress, demand.Consumption.TicksPerPallet - 1);
+			}
+		}
+
 		internal static bool IsValid(CompanySnapshot save)
 		{
 			if (save.stocks?.Length != TradeCatalog.Supplies.Count || save.demands?.Length != TradeCatalog.Demands.Count)

@@ -49,7 +49,7 @@ namespace RDTransport.Core
 			new("Reefer", 12, 560, true, 20, 95),
 			new("Electric Truck", 10, 1400, Speed: 105, RoadCost: 50),
 			new("Semi Trailer", 26, 3200, Speed: 80, RoadCost: 150),
-			new("Express Van", 4, 420, Speed: 150, RoadCost: 110),
+			new("Express Van", 5, 420, Speed: 170, RoadCost: 90),
 			new("Flatbed Truck", 18, 1250, Speed: 80, RoadCost: 105),
 			new("Reefer Semi", 22, 2600, true, 45, 80, 140)
 		});

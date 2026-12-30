@@ -9,6 +9,7 @@ namespace RDTransport.Application
 	public static class CompanySaveRules
 	{
 		private const int LegacyContractCount = 12;
+		private const int MaxTripSpeed = 1000;
 
 		public static void UpgradeVersionOne(CompanySnapshot save)
 		{
@@ -100,6 +101,13 @@ namespace RDTransport.Application
 			save.version = CompanySnapshot.CurrentVersion;
 		}
 
+		/// <summary>Moves saved stock and demand to the current catalog, which can have other goods and caps than the save.</summary>
+		public static void MatchTradeCatalog(CompanySnapshot save)
+		{
+			if (save is { version: CompanySnapshot.CurrentVersion, stocks: not null, demands: not null })
+				TownMarkets.MatchCatalog(save);
+		}
+
 		public static bool IsValid(CompanySnapshot save)
 		{
 			int count = Region.Contracts.Count;
@@ -186,7 +194,8 @@ namespace RDTransport.Application
 			    truck.departure < 0 || truck.departure > save.tick || (truck.order == -1 && truck.pickup != truck.town))
 				return false;
 
-			if (truck.tripSpeed != 0 && truck.tripSpeed != SpeedPercent(truck.type, truck.upgrades.speed))
+			// A trip keeps its speed even when a later version of the game changes the model.
+			if (truck.tripSpeed < 0 || truck.tripSpeed > MaxTripSpeed)
 				return false;
 
 			TruckType type = Region.TruckTypes[truck.type];

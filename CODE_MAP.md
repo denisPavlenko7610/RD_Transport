@@ -73,6 +73,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 - `ProjectIdentityTests.cs` — `ProjectIdentityTests`, company name, package, and orientation settings.
 - `ThemeColorAuditTests.cs` — `ThemeColorAuditTests`, the color audit and its findings.
 - `TradeTests.cs` — `TradeTests`, trade trips, forecasts, unsold goods, and damaged trade data.
+- `BalanceTests.cs` — `BalanceTests`, profit report of every truck on every route, and its limits.
 - `TownMarketTests.cs` — `TownMarketTests`, stock cap, pallet conservation, price floor, and recovery.
 - `CargoHoldTests.cs` — `CargoHoldTests`, partial loads, rejected loads, stops, and conservation.
 - `TruckTypeTests.cs` — `TruckTypeTests`, model figures, fleet limit, and trips of every model.
