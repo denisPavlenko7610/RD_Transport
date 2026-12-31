@@ -40,7 +40,10 @@ namespace RDTransport.Application
 		internal const int NoTown = -1;
 
 		private readonly CompanySnapshot _state;
-		private readonly Contract[] _loadingOrder;
+		private readonly List<Contract> _contracts;
+		private Contract[] _loadingOrder;
+
+		public IReadOnlyList<Contract> Contracts { get; }
 		private readonly TownMarkets _markets;
 		private readonly Queue<TradeSale> _sales = new();
 
@@ -69,11 +72,17 @@ namespace RDTransport.Application
 
 			_state = snapshot.Copy();
 			_markets = new TownMarkets(_state);
-			_loadingOrder = Region.Contracts.OrderBy(contract => Deadline(contract.Id))
-				.ThenBy(contract => contract.Id).ToArray();
+			_contracts = new List<Contract>(Region.Contracts);
+			for (int id = _contracts.Count; id < _state.orders.Length; id++)
+				_contracts.Add(ContractBoard.Describe(_state, id));
+
+			Contracts = _contracts.AsReadOnly();
+			RefreshLoadingOrder();
 		}
 
-		public static CompanySnapshot NewCompany()
+		public static CompanySnapshot NewCompany() => NewCompany(Guid.NewGuid().GetHashCode());
+
+		public static CompanySnapshot NewCompany(int contractSeed)
 		{
 			CompanySnapshot company = new()
 			{
@@ -84,6 +93,7 @@ namespace RDTransport.Application
 				readyAt = new long[Region.Contracts.Count]
 			};
 			TownMarkets.Reset(company);
+			ContractBoard.Initialize(company, contractSeed);
 			return company;
 		}
 
@@ -95,6 +105,8 @@ namespace RDTransport.Application
 
 		public OrderStatus Status(int order) => _state.orders[order];
 		public int Payout(int order) => _state.payouts[order];
+		public int RenewableGood(int order) =>
+			order < Region.Contracts.Count ? -1 : _state.renewableOrders[order - Region.Contracts.Count].good;
 		public TruckSnapshot Truck(int index) => _state.trucks[index].Copy();
 		public bool Expired(int order) => Status(order) == OrderStatus.Offered && Tick > Deadline(order);
 		public bool HasDepot(int town) => IsOpenDepot(town, RidgeOpen);
@@ -103,13 +115,17 @@ namespace RDTransport.Application
 
 		public long Deadline(int order)
 		{
-			Contract contract = Region.Contracts[order];
+			int authored = Region.Contracts.Count;
+			if (order >= authored)
+				return _state.renewableOrders[order - authored].Deadline;
+
+			Contract contract = Contracts[order];
 			return contract.Deadline + (contract.CargoClass == CargoClass.Chilled ? _state.coldOffersStart : 0);
 		}
 
 		public int DeliveryPayout(int order, long arrival)
 		{
-			int payout = Region.Contracts[order].Payout;
+			int payout = Contracts[order].Payout;
 			return arrival <= Deadline(order) ? payout : payout / 2;
 		}
 		public int Via(int order) => _state.via[order];
@@ -128,7 +144,7 @@ namespace RDTransport.Application
 					return via;
 			}
 
-			return Region.Contracts[order].Origin;
+			return Contracts[order].Origin;
 		}
 
 		public bool Accept(int order)
@@ -137,6 +153,22 @@ namespace RDTransport.Application
 				return false;
 
 			_state.orders[order] = OrderStatus.Accepted;
+			int authored = Region.Contracts.Count;
+			if (order >= authored)
+			{
+				int id = _contracts.Count;
+				RenewableOrder replacement = ContractBoard.Generate(_state, Contracts[order].Origin, id);
+				Array.Resize(ref _state.renewableOrders, id - authored + 1);
+				_state.renewableOrders[id - authored] = replacement;
+				Array.Resize(ref _state.orders, id + 1);
+				Array.Resize(ref _state.payouts, id + 1);
+				Array.Resize(ref _state.readyAt, id + 1);
+				Array.Resize(ref _state.via, id + 1);
+				_state.via[id] = NoTown;
+				_contracts.Add(replacement.Describe(id));
+				RefreshLoadingOrder();
+			}
+
 			return true;
 		}
 
@@ -188,7 +220,7 @@ namespace RDTransport.Application
 
 		public bool CanTransferVia(int order, int depot)
 		{
-			Contract contract = Region.Contracts[order];
+			Contract contract = Contracts[order];
 			return HasDepot(depot) && depot != contract.Origin && depot != contract.Destination &&
 			       (contract.CargoClass == CargoClass.Dry || HasColdStorage(depot));
 		}
@@ -206,7 +238,7 @@ namespace RDTransport.Application
 			int stored = 0;
 			int reserved = 0;
 
-			foreach (Contract contract in Region.Contracts)
+			foreach (Contract contract in Contracts)
 			{
 				if (contract.CargoClass == cargo && Via(contract.Id) == town && Status(contract.Id) == OrderStatus.AtDepot)
 					stored += contract.Volume;
@@ -219,13 +251,13 @@ namespace RDTransport.Application
 
 				foreach (int order in truck.Cargo())
 				{
-					if (Region.Contracts[order].CargoClass != cargo)
+					if (Contracts[order].CargoClass != cargo)
 						continue;
 
 					if (truck.stop == town && IsUnloadingForTransfer(order, town))
-						reserved += Region.Contracts[order].Volume;
+						reserved += Contracts[order].Volume;
 					else if (Via(order) == town && IsWaitingForPickup(truck, town, Tick))
-						stored += Region.Contracts[order].Volume;
+						stored += Contracts[order].Volume;
 				}
 			}
 
@@ -421,7 +453,7 @@ namespace RDTransport.Application
 				return "This vehicle is on a trip.";
 			if (vehicle.Line != null)
 				return "Stop the regular line to dispatch this vehicle manually.";
-			Contract contract = Region.Contracts[order];
+			Contract contract = Contracts[order];
 			TruckType type = Region.TruckTypes[vehicle.type];
 			if (!type.Supports(contract.CargoClass))
 				return "Chilled freight requires a reefer.";
@@ -462,112 +494,222 @@ namespace RDTransport.Application
 			TruckSnapshot vehicle = _state.trucks[truck];
 			int pallets = TradedPallets(vehicle);
 			foreach (int order in vehicle.Cargo())
-				pallets += Region.Contracts[order].Volume;
+				pallets += Contracts[order].Volume;
 
 			return pallets;
 		}
 
+		/// <summary>Previews a trade trip with one stop.</summary>
+		public TradePlan PlanTrade(int truck, int destination, IReadOnlyDictionary<int, int> pallets) =>
+			PlanTrip(truck, new[] { new TradeStop(destination, pallets) });
+
 		/// <summary>
-		/// Previews a trip that loads the given pallets by good in the vehicle's town and sells them at the destination.
-		/// Goods already on board go along, and are sold too when the destination buys them.
+		/// Previews a trip that loads pallets in the vehicle's town and sells them at the given stops, in order. Goods
+		/// already on board go along and are sold at the first stop that buys them.
 		/// </summary>
-		public TradePlan PlanTrade(int truck, int destination, IReadOnlyDictionary<int, int> pallets)
+		public TradePlan PlanTrip(int truck, IReadOnlyList<TradeStop> stops)
 		{
 			TruckSnapshot vehicle = _state.trucks[truck];
 			if (vehicle.Driving)
-				return new TradePlan(null, 0, 0, 0, 0, "This vehicle is on a trip.");
+				return Blocked("This vehicle is on a trip.");
 			if (vehicle.Line != null)
-				return new TradePlan(null, 0, 0, 0, 0, "Stop the regular line to dispatch this vehicle manually.");
-			if (!CompanySaveRules.ValidTown(destination) || destination == vehicle.town)
-				return new TradePlan(null, 0, 0, 0, 0, "Choose another town.");
+				return Blocked("Stop the regular line to dispatch this vehicle manually.");
+			if (stops.Count == 0)
+				return Blocked("Choose another town.");
 
-			foreach (int amount in pallets.Values)
+			HashSet<int> towns = new() { vehicle.town };
+			foreach (TradeStop stop in stops)
 			{
-				if (amount < 0 || amount > TruckCapacity(vehicle))
-					return new TradePlan(null, 0, 0, 0, 0, BlockText(amount < 0 ? LoadResult.Empty : LoadResult.NotEnoughSlots));
+				if (!CompanySaveRules.ValidTown(stop.Town) || stop.Town == vehicle.town)
+					return Blocked("Choose another town.");
+				if (!towns.Add(stop.Town))
+					return Blocked("Each town can be a stop only once.");
+
+				foreach (int amount in stop.Pallets.Values)
+				{
+					if (amount < 0 || amount > TruckCapacity(vehicle))
+						return Blocked(BlockText(amount < 0 ? LoadResult.Empty : LoadResult.NotEnoughSlots));
+				}
 			}
 
-			List<CargoLot> order = LoadOrder(destination, pallets);
-			DispatchQuote trip = BuildQuote(vehicle, vehicle.town, destination, Tick, Array.Empty<int>());
+			List<CargoLot> order = LoadOrder(stops);
 			CargoHold hold = HoldOf(vehicle);
+			SendAboard(hold, stops);
 			int loading = order.Sum(lot => lot.Pallets);
-			string block = trip.Cost > Cash ? "Insufficient cash for this trip."
+			TradePlan plan = PlanStops(vehicle, truck, Tick, stops.Select(stop => stop.Town), hold.Lots.Concat(order).ToList());
+			string block = plan.Quote.Cost > Cash ? BlockText(LoadResult.NotEnoughCash)
 				: order.Count == 0 ? null
-				: BlockText(hold.Check(order, _markets.StocksAt(vehicle.town), trip.Cost, Cash));
-
-			int income = 0;
-			int selling = 0;
-			foreach (IGrouping<int, CargoLot> lots in hold.Lots.Concat(order).GroupBy(lot => lot.Good))
-			{
-				TownDemand demand = ForecastDemand(destination, lots.Key, trip.Arrival, truck);
-				if (demand == null)
-					continue;
-
-				int amount = lots.Sum(lot => lot.Pallets);
-				selling += amount;
-				income += demand.Quote(amount, TradeCatalog.FindDemand(destination, lots.Key).Price);
-			}
-
-			DispatchQuote quote = new(trip.Pickup, trip.Delivery, Tick, trip.Handling, trip.VehiclePremium, income);
-			return new TradePlan(quote, loading, hold.Free - loading, selling, hold.Used + loading - selling, block);
+				: BlockText(hold.Check(order, _markets.StocksAt(vehicle.town), plan.Quote.Cost, Cash));
+			return plan with { Loading = loading, Free = hold.Free - loading, Block = block };
 		}
 
-		/// <summary>Loads the goods, pays the trip, and departs. After a rejection nothing is changed.</summary>
-		public bool SendTrade(int truck, int destination, IReadOnlyDictionary<int, int> pallets)
+		/// <summary>What a driving vehicle still has to do. Null when it is parked.</summary>
+		public TradePlan ActivePlan(int truck)
 		{
-			TradePlan plan = PlanTrade(truck, destination, pallets);
+			TruckSnapshot vehicle = _state.trucks[truck];
+			if (!vehicle.Driving)
+				return null;
+
+			if (vehicle.nextStops.Length == 0 && (vehicle.order >= 0 || vehicle.prepaidDelivery))
+				return new TradePlan(ActiveTrip(vehicle), 0, TruckCapacity(vehicle) - PalletsAboard(truck), 0, TradedPallets(vehicle), null);
+
+			return PlanStops(vehicle, truck, vehicle.departure, vehicle.RemainingStops(), HoldOf(vehicle).Lots);
+		}
+
+		private static TradePlan Blocked(string reason) => new(null, 0, 0, 0, 0, reason);
+
+		private TradePlan PlanStops(TruckSnapshot vehicle, int truck, long departure, IEnumerable<int> towns, IReadOnlyList<CargoLot> lots)
+		{
+			List<StopPlan> plans = new();
+			Route road = null;
+			int from = vehicle.town;
+			int aboard = lots.Sum(lot => lot.Pallets);
+			int free = TruckCapacity(vehicle) - aboard;
+			int income = 0;
+			int selling = 0;
+			foreach (int town in towns)
+			{
+				Route leg = RouteFor(vehicle, from, town);
+				road = road == null ? leg : road.Then(leg);
+				from = town;
+				long arrival = departure + road.Ticks;
+				int stopIncome = 0;
+				int stopSelling = 0;
+				foreach (IGrouping<int, CargoLot> goods in lots.Where(lot => lot.Stop == town).GroupBy(lot => lot.Good))
+				{
+					TownDemand demand = ForecastDemand(town, goods.Key, arrival, truck);
+					if (demand == null)
+						continue;
+
+					int amount = goods.Sum(lot => lot.Pallets);
+					stopSelling += amount;
+					stopIncome += demand.Quote(amount, TradeCatalog.FindDemand(town, goods.Key).Price);
+				}
+
+				free += stopSelling;
+				selling += stopSelling;
+				income += stopIncome;
+				plans.Add(new StopPlan(town, arrival, stopSelling, stopIncome, free));
+			}
+
+			DispatchQuote quote = new(RouteFor(vehicle, vehicle.town, vehicle.town), road, departure, 0,
+				Region.TruckTypes[vehicle.type].TripPremium, income);
+			return new TradePlan(quote, 0, TruckCapacity(vehicle) - aboard, selling, aboard - selling, null) { Stops = plans };
+		}
+
+		/// <summary>
+		/// What the town pays for each pallet of a full vehicle on arrival. A driving vehicle uses the destination when it is
+		/// one of its remaining stops, else the current stop. Empty when the town does not buy the good.
+		/// </summary>
+		public IReadOnlyList<PriceStep> PriceSteps(int truck, int destination, int good) => PriceSteps(truck, new[] { destination }, good);
+
+		/// <summary>The same for the last town of a route with several stops.</summary>
+		public IReadOnlyList<PriceStep> PriceSteps(int truck, IReadOnlyList<int> route, int good)
+		{
+			TruckSnapshot vehicle = _state.trucks[truck];
+			if (vehicle.prepaidDelivery)
+				return Array.Empty<PriceStep>();
+
+			int town = route[^1];
+			long arrival = Tick;
+			if (vehicle.Driving)
+			{
+				if (!vehicle.RemainingStops().Contains(town))
+					town = vehicle.stop;
+
+				arrival = Arrivals(vehicle).First(stop => stop.Town == town).Arrival;
+			}
+			else
+			{
+				int from = vehicle.town;
+				foreach (int stop in route)
+				{
+					if (!CompanySaveRules.ValidTown(stop) || stop == from)
+						return Array.Empty<PriceStep>();
+
+					arrival += RouteFor(vehicle, from, stop).Ticks;
+					from = stop;
+				}
+			}
+
+			return ForecastDemand(town, good, arrival, truck)?.Steps(TruckCapacity(vehicle), TradeCatalog.FindDemand(town, good).Price)
+				?? Array.Empty<PriceStep>();
+		}
+
+		/// <summary>Sends a trade trip with one stop.</summary>
+		public bool SendTrade(int truck, int destination, IReadOnlyDictionary<int, int> pallets) =>
+			SendTrip(truck, new[] { new TradeStop(destination, pallets) });
+
+		/// <summary>Loads the goods for all stops, pays the whole trip, and departs. After a rejection nothing is changed.</summary>
+		public bool SendTrip(int truck, IReadOnlyList<TradeStop> stops)
+		{
+			TradePlan plan = PlanTrip(truck, stops);
 			if (plan.Block != null)
 				return false;
 
 			TruckSnapshot vehicle = _state.trucks[truck];
 			CargoHold hold = HoldOf(vehicle);
-			foreach (CargoLot lot in hold.Lots.ToArray())
-			{
-				if (_markets.DemandFor(destination, lot.Good) != null)
-					hold.TrySend(lot.Good, lot.Stop, destination, lot.Pallets);
-			}
-
-			List<CargoLot> order = LoadOrder(destination, pallets);
+			SendAboard(hold, stops);
+			List<CargoLot> order = LoadOrder(stops);
 			int cash = Cash;
 			if (order.Count > 0 && hold.TryLoad(order, _markets.StocksAt(vehicle.town), 0, ref cash) != LoadResult.Loaded)
 				return false;
 
 			StoreCargo(vehicle, hold);
 			Depart(vehicle, vehicle.town, plan.Quote, Array.Empty<int>());
+			vehicle.stop = stops[0].Town;
+			vehicle.nextStops = stops.Skip(1).Select(stop => stop.Town).ToArray();
 			return true;
 		}
 
-		/// <summary>What the goods of a driving vehicle should bring on arrival.</summary>
+		/// <summary>What the goods of a driving vehicle should bring at all remaining stops.</summary>
 		public int ExpectedSale(int truck)
 		{
 			TruckSnapshot vehicle = _state.trucks[truck];
-			if (!vehicle.Driving || vehicle.prepaidDelivery)
-				return 0;
-
-			long arrival = ActiveTrip(vehicle).Arrival;
-			int income = 0;
-			foreach (CargoSnapshot lot in vehicle.cargo)
-			{
-				if (lot.stop == vehicle.stop && ForecastDemand(vehicle.stop, lot.good, arrival, truck) is { } demand)
-					income += demand.Quote(lot.pallets, TradeCatalog.FindDemand(vehicle.stop, lot.good).Price);
-			}
-
-			return income;
+			return !vehicle.Driving || vehicle.prepaidDelivery ? 0
+				: PlanStops(vehicle, truck, vehicle.departure, vehicle.RemainingStops(), HoldOf(vehicle).Lots).Quote.Payout;
 		}
 
 		/// <summary>Returns the sales since the last call, oldest first.</summary>
 		public bool TryTakeSale(out TradeSale sale) => _sales.TryDequeue(out sale);
 
-		private static List<CargoLot> LoadOrder(int destination, IReadOnlyDictionary<int, int> pallets)
+		private static List<CargoLot> LoadOrder(IReadOnlyList<TradeStop> stops)
 		{
 			List<CargoLot> order = new();
-			foreach (Good good in TradeCatalog.Goods)
+			foreach (TradeStop stop in stops)
 			{
-				if (pallets.TryGetValue(good.Id, out int amount) && amount != 0)
-					order.Add(new CargoLot(good.Id, amount, destination, good.CargoClass));
+				foreach (Good good in TradeCatalog.Goods)
+				{
+					if (stop.Pallets.TryGetValue(good.Id, out int amount) && amount != 0)
+						order.Add(new CargoLot(good.Id, amount, stop.Town, good.CargoClass));
+				}
 			}
 
 			return order;
+		}
+
+		/// <summary>Goods that wait on board go to the first stop that buys them.</summary>
+		private void SendAboard(CargoHold hold, IReadOnlyList<TradeStop> stops)
+		{
+			foreach (CargoLot lot in hold.Lots.ToArray())
+			{
+				TradeStop buyer = stops.FirstOrDefault(stop => _markets.DemandFor(stop.Town, lot.Good) != null);
+				if (buyer != null)
+					hold.TrySend(lot.Good, lot.Stop, buyer.Town, lot.Pallets);
+			}
+		}
+
+		private IEnumerable<(int Town, long Arrival)> Arrivals(TruckSnapshot truck)
+		{
+			long arrival = ActiveTrip(truck).Arrival;
+			int from = truck.stop;
+			yield return (from, arrival);
+			foreach (int town in truck.nextStops)
+			{
+				arrival += RouteFor(truck, from, town).Ticks;
+				from = town;
+				yield return (town, arrival);
+			}
 		}
 
 		private static string BlockText(LoadResult result) => result switch
@@ -602,13 +744,15 @@ namespace RDTransport.Application
 			for (int index = 0; index < TruckCount; index++)
 			{
 				TruckSnapshot other = _state.trucks[index];
-				if (index == truck || other.prepaidDelivery || other.stop != town)
+				if (index == truck || other.prepaidDelivery || !other.RemainingStops().Contains(town))
 					continue;
+
+				long otherStopArrival = Arrivals(other).First(stop => stop.Town == town).Arrival;
 
 				foreach (CargoSnapshot lot in other.cargo)
 				{
 					if (lot.good == good && lot.stop == town)
-						earlier.Add((ActiveTrip(other).Arrival, index, lot.pallets));
+						earlier.Add((otherStopArrival, index, lot.pallets));
 				}
 			}
 
@@ -667,7 +811,34 @@ namespace RDTransport.Application
 			_state.tick++;
 			bool changed = Arrive();
 			_markets.Advance();
-			return RunLines() || changed;
+			bool refreshed = RefreshOffers();
+			return RunLines() || changed || refreshed;
+		}
+
+		private bool RefreshOffers()
+		{
+			if (DayClock.MinuteOfDay(Tick) != 0)
+				return false;
+
+			int authored = Region.Contracts.Count;
+			for (int id = authored; id < _contracts.Count; id++)
+			{
+				if (Status(id) != OrderStatus.Offered)
+					continue;
+
+				RenewableOrder offer = ContractBoard.Generate(_state, _contracts[id].Origin, id);
+				_state.renewableOrders[id - authored] = offer;
+				_contracts[id] = offer.Describe(id);
+			}
+
+			RefreshLoadingOrder();
+			return true;
+		}
+
+		private void RefreshLoadingOrder()
+		{
+			_loadingOrder = _contracts.OrderBy(contract => Deadline(contract.Id))
+				.ThenBy(contract => contract.Id).ToArray();
 		}
 
 		private bool Arrive()
@@ -711,14 +882,24 @@ namespace RDTransport.Application
 					SellCargo(index);
 				}
 
+				changed = true;
 				truck.town = truck.stop;
+				if (truck.nextStops.Length > 0)
+				{
+					// The whole trip was paid at the start, so the vehicle drives on at once.
+					truck.pickup = truck.town;
+					truck.stop = truck.nextStops[0];
+					truck.nextStops = truck.nextStops.Skip(1).ToArray();
+					truck.departure = Tick;
+					continue;
+				}
+
 				truck.stop = NoTown;
 				truck.pickup = NoTown;
 				truck.order = -1;
 				truck.extraOrders = Array.Empty<int>();
 				truck.departure = 0;
 				truck.tripSpeed = 0;
-				changed = true;
 			}
 
 			return changed;
@@ -821,7 +1002,7 @@ namespace RDTransport.Application
 		private long NextHandlingSlot(int depot)
 		{
 			long available = Tick;
-			foreach (Contract contract in Region.Contracts)
+			foreach (Contract contract in Contracts)
 			{
 				if (Via(contract.Id) == depot && Status(contract.Id) == OrderStatus.AtDepot)
 					available = Math.Max(available, ReadyAt(contract.Id));
@@ -850,12 +1031,12 @@ namespace RDTransport.Application
 		{
 			return Status(order) == OrderStatus.Accepted && Via(order) >= 0
 				? Via(order)
-				: Region.Contracts[order].Destination;
+				: Contracts[order].Destination;
 		}
 
 		private bool IsUnloadingForTransfer(int order, int stop)
 		{
-			return Via(order) == stop && stop != Region.Contracts[order].Destination;
+			return Via(order) == stop && stop != Contracts[order].Destination;
 		}
 
 		private int FreeStorage(int town, CargoClass cargo)
@@ -880,7 +1061,7 @@ namespace RDTransport.Application
 
 			foreach (int order in orders)
 			{
-				Contract contract = Region.Contracts[order];
+				Contract contract = Contracts[order];
 				if (stop == contract.Destination)
 					payout += DeliveryPayout(order, arrival);
 				else

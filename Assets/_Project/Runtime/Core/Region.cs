@@ -15,6 +15,21 @@ namespace RDTransport.Core
 	public sealed record Route(int[] Stops, int Ticks, int Cost)
 	{
 		public int[] SegmentTicks { get; init; } = Array.Empty<int>();
+
+		/// <summary>This route followed by one that starts where it ends.</summary>
+		public Route Then(Route next)
+		{
+			if (Stops[^1] != next.Stops[0])
+				throw new ArgumentException("The next route starts in another town.", nameof(next));
+
+			int[] stops = new int[Stops.Length + next.Stops.Length - 1];
+			Stops.CopyTo(stops, 0);
+			Array.Copy(next.Stops, 1, stops, Stops.Length, next.Stops.Length - 1);
+			int[] segments = new int[SegmentTicks.Length + next.SegmentTicks.Length];
+			SegmentTicks.CopyTo(segments, 0);
+			next.SegmentTicks.CopyTo(segments, SegmentTicks.Length);
+			return new Route(stops, Ticks + next.Ticks, Cost + next.Cost) { SegmentTicks = segments };
+		}
 	}
 
 	public static class Region

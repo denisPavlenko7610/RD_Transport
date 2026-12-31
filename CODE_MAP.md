@@ -13,7 +13,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
   - `Region` — towns, roads, vehicles, contracts, and deterministic route search.
 - `RegionCatalog.cs` ? `RegionCatalog` and its authoring records, stable keys, legacy indices, and road connectivity validation.
 - `TownStock.cs` — `Production`, `TownStock`, whole pallets a town makes, up to a cap.
-- `TownDemand.cs` — `Consumption`, `TownDemand`, price steps, floor, sales, and recovery.
+- `TownDemand.cs` — `Consumption`, `TownDemand`, `PriceStep`, price steps, floor, sales, and recovery.
 - `CargoHold.cs` — `LoadResult`, `CargoLot`, `CargoHold`, mixed loads, stops, and unsold goods on board.
 - `TradeCatalog.cs` — `Good`, `Supply`, `Demand`, `TradeCatalog`, goods, producers, and buyers of Alder Coast.
 - `DayClock.cs` — `DayPhase`, `DayClock`, time of day, phases, and the light blend.
@@ -23,17 +23,18 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 - `CompanySnapshot.cs`
   - `OrderStatus`, `LineStatus` — order and line states.
   - `StockSnapshot`, `DemandSnapshot`, `CargoSnapshot` — saved town stock, demand, and traded pallets.
-  - `CompanySnapshot`, `TruckSnapshot`, `LineSnapshot` — serializable company state, save format 5.
+  - `CompanySnapshot`, `TruckSnapshot`, `LineSnapshot` — serializable company state, save format 6.
 - `DispatchSession.cs`
   - `DispatchQuote` — route, arrival, cost, and payout of a trip.
   - `DispatchSession` — contracts, trade, purchases, upgrades, depots, dispatch, lines, and arrivals.
 - `TownMarkets.cs` — `TownMarkets`, live stock and demand of all towns and their saved form.
-- `TradePlan.cs` — `TradePlan`, `TradeSale`, preview and result of a trade trip.
+- `TradePlan.cs` — `TradePlan`, `TradeStop`, `StopPlan`, `TradeSale`, preview and result of a trade trip.
 - `SimulationClock.cs` — `SimulationClock`, turns frame time into simulation ticks and drops long gaps.
 - `UpgradeRules.cs`
   - `DepotUpgrade`, `TruckUpgrade`, `DepotLevels`, `TruckLevels`, `UpgradeOffer` — upgrade kinds, levels, and offers.
   - `UpgradeRules` — capacity, speed, cost, and storage formulas.
-- `CompanySaveRules.cs` — `CompanySaveRules`, upgrades of formats 1–4 and snapshot validation.
+- `ContractBoard.cs` — deterministic renewable offers and their saved terms.
+- `CompanySaveRules.cs` — `CompanySaveRules`, upgrades of formats 1–5 and snapshot validation.
 
 ### Infrastructure (`Runtime/Infrastructure`, `RDTransport.Infrastructure`)
 - `CompanySave.cs` — `CompanySave`, loads, migrates, validates, and writes the company through `RD.Save`.
@@ -48,7 +49,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 - `MapGestures.cs` — `MapGestures`, drag, pinch, wheel, tap, and double tap on the map.
 - `RoadMap.cs` — `RoadMap`, road center lines and headings of a territory.
 - `DispatchContractPanel.cs` — `DispatchContractPanel`, contract list, details, and dispatch.
-- `DispatchTradePanel.cs` — `DispatchTradePanel`, the loading page: goods, slots, destination, and trip result.
+- `DispatchTradePanel.cs` — `DispatchTradePanel`, the loading page: goods, slots, stops, and trip result.
 - `DispatchNetworkPanel.cs` — `DispatchNetworkPanel`, depots and regular lines.
 - `DispatchUpgradePanel.cs` — `DispatchUpgradePanel`, depot and vehicle upgrades.
 - `DispatchFleetStrip.cs` — `DispatchFleetStrip`, owned vehicle cards.
@@ -84,7 +85,7 @@ Purpose: index of project code and assets. See `AGENTS.md` for working rules, `d
 ### PlayMode (`Tests/PlayMode`)
 - `DispatchQuitTests.cs` — `DispatchQuitTests`, leaving the game when saving fails.
 - `SafeAreaPaddingTests.cs` — `SafeAreaPaddingTests`, padding for display cutouts.
-- `SaveFormatTests.cs` — `SaveFormatTests`, formats 1–4 with an active trip, and format 5.
+- `SaveFormatTests.cs` — `SaveFormatTests`, formats 1–4 with an active trip, format 5 migration, and format 6 round trips.
 - `CompanySaveTests.cs` — `CompanySaveTests`, round trips, writes on suspend, and format 1.
 - `ColdFreightSaveTests.cs` — `ColdFreightSaveTests`, cold lines after reload and format 2.
 - `UpgradeSaveTests.cs` — `UpgradeSaveTests`, upgrades after reload and format 3.

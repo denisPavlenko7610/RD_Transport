@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace RDTransport.Core
 {
@@ -18,6 +19,9 @@ namespace RDTransport.Core
 		public bool Allows(int sold, int progress) =>
 			sold >= 0 && sold <= SaturatedAt && progress >= 0 && progress < TicksPerPallet && (sold > 0 || progress == 0);
 	}
+
+	/// <summary>Pallets in a row that a town buys at the same price.</summary>
+	public readonly record struct PriceStep(int Pallets, int Price);
 
 	/// <summary>What a town still wants of one good and what it pays for the next pallets.</summary>
 	public sealed class TownDemand
@@ -55,6 +59,22 @@ namespace RDTransport.Core
 
 			long extra = (long)Sold + pallet - _consumption.FullPricePallets + 1;
 			return extra <= 0 ? 100 : (int)Math.Max(Consumption.FloorPercent, 100 - extra * _consumption.StepPercent);
+		}
+
+		/// <summary>Prices of the next pallets, in the order of sale. Equal prices in a row form one step.</summary>
+		public IReadOnlyList<PriceStep> Steps(int pallets, int basePrice)
+		{
+			List<PriceStep> steps = new();
+			for (int pallet = 0; pallet < pallets; pallet++)
+			{
+				int price = Quote(pallet + 1, basePrice) - Quote(pallet, basePrice);
+				if (steps.Count > 0 && steps[^1].Price == price)
+					steps[^1] = new PriceStep(steps[^1].Pallets + 1, price);
+				else
+					steps.Add(new PriceStep(1, price));
+			}
+
+			return steps;
 		}
 
 		/// <summary>Income for the given pallets without selling them. Each pallet's price is rounded down.</summary>

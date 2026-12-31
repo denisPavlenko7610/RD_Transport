@@ -52,7 +52,7 @@ namespace RDTransport.UI
 				card.Button.EnableInClassList("cold-vehicle", type.Refrigerated);
 				card.Name.text = type.Name;
 				string place = truck.Driving
-					? $"To {Region.Towns[truck.stop].Name}"
+					? $"To {Region.Towns[truck.stop].Name}{(truck.nextStops.Length > 0 ? $" +{truck.nextStops.Length}" : "")}"
 					: Region.Towns[truck.town].Name;
 				int aboard = _session.PalletsAboard(index);
 				int capacity = UpgradeRules.TruckCapacity(truck);

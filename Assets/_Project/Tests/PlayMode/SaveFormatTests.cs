@@ -26,7 +26,7 @@ namespace RDTransport.Tests
 			CompanySnapshot loaded = null;
 			yield return Load(OldSave(version), snapshot => loaded = snapshot);
 
-			Assert.That(loaded.version, Is.EqualTo(5));
+			Assert.That(loaded.version, Is.EqualTo(CompanySnapshot.CurrentVersion));
 			Assert.That(loaded.territoryId, Is.EqualTo(Region.AlderCoast));
 			DispatchSession session = new(loaded);
 			Assert.That(session.Tick, Is.EqualTo(5));
@@ -44,6 +44,59 @@ namespace RDTransport.Tests
 
 			Assert.That(session.Status(0), Is.EqualTo(OrderStatus.Delivered));
 			Assert.That(session.Cash, Is.EqualTo(920));
+		}
+
+		[UnityTest]
+		public IEnumerator FormatFiveMigratesAndRenewableOrderRoundTrips()
+		{
+			CompanySnapshot legacy = DispatchSession.NewCompany(7);
+			legacy.version = 5;
+			legacy.renewableOrders = null;
+			int authored = Region.Contracts.Count;
+			Array.Resize(ref legacy.orders, authored);
+			Array.Resize(ref legacy.payouts, authored);
+			Array.Resize(ref legacy.via, authored);
+			Array.Resize(ref legacy.readyAt, authored);
+			legacy.orders[0] = OrderStatus.Accepted;
+			CompanySnapshot loaded = null;
+			yield return Load(JsonUtility.ToJson(legacy), snapshot => loaded = snapshot);
+
+			DispatchSession session = new(loaded);
+			Assert.That(session.Status(0), Is.EqualTo(OrderStatus.Accepted));
+			Assert.That(session.Contracts.Count, Is.EqualTo(authored + Region.Towns.Count));
+			Assert.That(session.Accept(authored), Is.True);
+			Assert.That(session.Dispatch(authored, 0), Is.True);
+			string payload = JsonUtility.ToJson(session.Capture());
+			yield return Load(payload, snapshot => loaded = snapshot);
+
+			Assert.That(JsonUtility.ToJson(loaded), Is.EqualTo(payload));
+			Assert.That(new DispatchSession(loaded).Truck(0).Carries(authored), Is.True);
+		}
+
+		[UnityTest]
+		public IEnumerator TripWithSeveralStopsSurvivesReloadAndSavesWithoutThemLoad()
+		{
+			DispatchSession session = new(DispatchSession.NewCompany());
+			TradeStop[] stops = { new(2, new Dictionary<int, int> { [0] = 2 }), new(5, new Dictionary<int, int> { [0] = 3 }) };
+			Assert.That(session.SendTrip(0, stops), Is.True);
+			string payload = JsonUtility.ToJson(session.Capture());
+			CompanySnapshot loaded = null;
+			yield return Load(payload, snapshot => loaded = snapshot);
+			DispatchSession restored = new(loaded);
+			Assert.That(restored.Truck(0).nextStops, Is.EqualTo(new[] { 5 }));
+			while (restored.Truck(0).Driving)
+			{
+				session.Advance();
+				restored.Advance();
+			}
+
+			Assert.That(restored.Truck(0).town, Is.EqualTo(5));
+			Assert.That(JsonUtility.ToJson(restored.Capture()), Is.EqualTo(JsonUtility.ToJson(session.Capture())));
+
+			string older = JsonUtility.ToJson(DispatchSession.NewCompany()).Replace("\"nextStops\":[],", "");
+			Assert.That(older, Does.Not.Contain("nextStops"));
+			yield return Load(older, snapshot => loaded = snapshot);
+			Assert.That(loaded.trucks[0].nextStops, Is.Empty);
 		}
 
 		[UnityTest]

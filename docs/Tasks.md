@@ -17,7 +17,7 @@ actually run.
   writing reusable code; `UnityTemplates.txt` lists the linked units. Linked modules are read-only from this project.
 - [Strings.csv](../Assets/_Project/Localization/Strings.csv) — interface text, one column per locale (13 languages).
 - Prototype: scene `Assets/_Project/Scenes/Dispatch.unity`, simulation under `Assets/_Project/Runtime`, tests under
-  `Assets/_Project/Tests`. Save format 5 (reads 1–4) is implemented in `Infrastructure/CompanySave.cs`.
+  `Assets/_Project/Tests`. Save format 6 (reads 1–5) is implemented in `Infrastructure/CompanySave.cs`.
 
 Statuses, dependencies, and acceptance are maintained only here. The GDD sets design and limits; when they disagree,
 record the decision in the GDD, never resolve the conflict by silently changing data or code.
@@ -72,8 +72,8 @@ Luna is for easier tasks. GPT Terra (pictures and computer use) suits `Sonnet / 
 | Label | Tasks |
 |---|---|
 | `Junie Lite / Luna` | None |
-| `Sonnet / Sol` | T02, T06, T10, T11, T12, T15, T17, T19, T24, T25, T26, T27, T29, T30, T37–T38, T41, T44–T56, T58, T68–T74, T76–T83, T86–T104, T106–T107, T109–T116, T118–T128, T130–T133, T135–T144, T147–T148, T150, T152–T165, T169–T170, T173–T186, T190–T191, T194–T207, T211–T212, T215–T228, T232–T233, T235–T246, T248–T250, T252–T255 |
-| `Opus / Astra` | T13, T14, T18, T20, T21, T22, T23, T36, T40, T75, T84, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
+| `Sonnet / Sol` | T02, T06, T10, T11, T12, T15, T17, T19, T24, T25, T26, T27, T29, T30, T37–T38, T41, T44–T56, T58, T68–T74, T76–T83, T86, T88–T104, T106–T107, T109–T116, T118–T128, T130–T133, T135–T144, T147–T148, T150, T152–T165, T169–T170, T173–T186, T190–T191, T194–T207, T211–T212, T215–T228, T232–T233, T235–T246, T248–T250, T252–T255 |
+| `Opus / Astra` | T13, T14, T18, T20, T21, T22, T23, T36, T75, T84, T105, T108, T117, T134, T145–T146, T149, T151, T166–T168, T171–T172, T187–T189, T192–T193, T208–T210, T213–T214, T229–T231, T234, T247, T251 |
 | `Owner` | T31, T256, T257 |
 
 <a id="queue"></a>
@@ -125,9 +125,6 @@ is blocked.
 
 ## Phase 1: Phone foundation
 
-- [x] **T01 Choose the art options.** Goods are real objects on pallets, all five territory looks are confirmed, and the
-  interface has light and dark themes.
-  - Accept: the choices are written in GDD section 9. Done: GDD section 9 holds the confirmed direction.
 - [ ] `Sonnet / Sol` **T02 Android landscape build.** Set landscape-only orientation, safe area handling, and an Android
   build profile.
   - Depends on: nothing.
@@ -304,12 +301,15 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   - Depends on: T07.
   - Accept: a property test plays random losing companies and always finds a legal move; the offer appears only in the
     described state and pays once.
-- [ ] `Opus / Astra` **T40 Contracts that never run out.** `Region.Contracts` holds 16 fixed contracts, so the game
+- [x] **T40 Contracts that never run out.** `Region.Contracts` holds 16 fixed contracts, so the game
   ends after them. Generate offers from town demand with a stored seed, a cap per town, a refresh time and a bonus
   range. Record the rules in the GDD first.
   - Depends on: T07, T09.
   - Accept: the same seed gives the same offers live, offline and after a reload; a 100-day simulation never has an
     empty board.
+  - Done: one seed-based offer per origin, refreshed at midnight and replaced on acceptance. Save format 6 preserves
+    issued terms and reads formats 1 through 5. EditMode checks every minute for 100 game days and compares live ticks,
+    catch-up batches, and reloads. PlayMode covers the board and an active renewable delivery through a saved file.
 - [ ] `Sonnet / Sol` **T41 Give up an accepted contract.** An accepted contract stays until delivery, even when no
   owned vehicle can carry it. Allow giving it up before loading. Decision: no penalty except the lost offer.
   - Depends on: T11.
@@ -542,15 +542,21 @@ Found by reading the code against the GDD; no test was run. Reproduce a defect w
   - Accept: a report shows profit per slot and minute for every pair; no single route wins everywhere.
   - Done: `BalanceTests` drives all 8 trucks on all 15 routes for 16 game hours in the real simulation and prints profit
     per minute and per slot. The van earns on every route, every other truck beats all cheaper ones on some route, and
-    no route or truck wins everywhere. Express Van is now 5 slots, 170% speed, and 90% road cost. Contracts and several
+    no route or truck wins everywhere. Express Van is now 5 slots, 180% speed, and 70% road cost. Contracts and several
     trucks on one route are not part of the report; T108 covers long play.
 - [ ] `Sonnet / Sol` **T86 Price steps shown before loading.** Show how many pallets sell at full price and what the
   next ones pay.
   - Depends on: T07, T10.
   - Accept: the preview equals the settlement in tests.
-- [ ] `Sonnet / Sol` **T87 Several stops.** Split from T08: add, order and remove stops and assign pallets to each.
+  - Progress: `DispatchSession.PriceSteps` lists the prices, the loading page shows them, and `TradeTests` compares them
+    with the quote and the sale.
+  - Remaining: only the dependency on T10 is open.
+- [x] **T87 Several stops.** Split from T08: add, order and remove stops and assign pallets to each.
   - Depends on: T08.
   - Accept: a rejected order leaves the state unchanged; free slots after each stop are correct.
+  - Done: `DispatchSession.PlanTrip` and `SendTrip` run trips with up to five stops, and the Trade page edits them. EditMode
+    tests cover ten rejected trips, the free slots after each stop, the sales, and reloads between stops. PlayMode tests
+    cover the page and the save.
 - [ ] `Sonnet / Sol` **T88 Suggest a stop order.** Order chosen stops by total road time with a stable tie.
   - Depends on: T08.
   - Accept: the suggestion is never slower than the entered order for up to six stops.

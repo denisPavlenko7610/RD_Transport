@@ -68,6 +68,7 @@
 ## Tasks come from Tasks.md
 
 - Always take the next task from `Docs/Tasks.md` first. It is the single task list: keep new tasks there, not in other docs, and mark a task done there only after its acceptance criterion holds.
+- When a small, clear fix is quicker to make than to describe as a task (for example, a formatting fix), make it directly instead of adding a task.
 
 ## Task reports
 

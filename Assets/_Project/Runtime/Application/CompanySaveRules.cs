@@ -98,6 +98,18 @@ namespace RDTransport.Application
 				}
 			}
 
+			save.version = 5;
+		}
+
+		public static void UpgradeVersionFive(CompanySnapshot save)
+		{
+			int authored = Region.Contracts.Count;
+			if (save == null || save.version != 5 || save.orders?.Length != authored ||
+			    save.payouts?.Length != authored || save.via?.Length != authored ||
+			    save.readyAt?.Length != authored || save.tick < 0)
+				return;
+
+			ContractBoard.Initialize(save, 0);
 			save.version = CompanySnapshot.CurrentVersion;
 		}
 
@@ -110,13 +122,13 @@ namespace RDTransport.Application
 
 		public static bool IsValid(CompanySnapshot save)
 		{
-			int count = Region.Contracts.Count;
-			if (save == null || save.version != CompanySnapshot.CurrentVersion || save.territoryId != Region.Id || save.cash < 0 ||
+			int count = Region.Contracts.Count + (save?.renewableOrders?.Length ?? 0);
+			if (save == null || save.renewableOrders == null || save.version != CompanySnapshot.CurrentVersion || save.territoryId != Region.Id || save.cash < 0 ||
 			    save.tick < 0 || save.orders?.Length != count || save.payouts?.Length != count ||
 			    save.via?.Length != count || save.readyAt?.Length != count || save.trucks == null ||
 			    save.trucks.Length < 1 || save.trucks.Length > MaxFleet ||
 			    save.coldOffersStart < 0 || save.coldOffersStart > save.tick || (save.ridgeColdStorage && !save.ridgeDepot) || !ValidDepotLevels(save) ||
-			    save.tradeIncome < 0 || !TownMarkets.IsValid(save))
+			    save.tradeIncome < 0 || !TownMarkets.IsValid(save) || !ContractBoard.IsValid(save))
 				return false;
 
 			HashSet<int> active = new();
@@ -133,7 +145,7 @@ namespace RDTransport.Application
 				OrderStatus status = save.orders[index];
 				int payout = save.payouts[index];
 				int via = save.via[index];
-				Contract contract = Region.Contracts[index];
+				Contract contract = ContractBoard.Describe(save, index);
 				if (!Enum.IsDefined(typeof(OrderStatus), status) ||
 				    (status == OrderStatus.InTransit) != active.Contains(index) ||
 				    (via != NoTown && (!IsOpenDepot(via, save.ridgeDepot) || via == contract.Origin || via == contract.Destination ||
@@ -180,11 +192,11 @@ namespace RDTransport.Application
 		private static bool ValidTruck(CompanySnapshot save, int index, HashSet<int> active, int[,] storage)
 		{
 			TruckSnapshot truck = save.trucks[index];
-			int count = Region.Contracts.Count;
+			int count = save.orders.Length;
 			if (truck == null || truck.type < 0 || truck.type >= Region.TruckTypes.Count ||
 			    (index == 0 && truck.type != 0) || !ValidTown(truck.town) || truck.order < -1 || truck.order >= count ||
 			    truck.extraOrders == null || truck.extraOrders.Length >= count || (truck.order == -1 && truck.extraOrders.Length != 0) ||
-			    !ValidLine(truck, save.tick) || !ValidTruckLevels(truck.upgrades) || !ValidCargo(truck))
+			    !ValidLine(truck, save.tick) || !ValidTruckLevels(truck.upgrades) || !ValidNextStops(truck) || !ValidCargo(truck))
 				return false;
 
 			if (!truck.Driving)
@@ -208,7 +220,7 @@ namespace RDTransport.Application
 				if (order < 0 || order >= count || !active.Add(order))
 					return false;
 
-				Contract contract = Region.Contracts[order];
+				Contract contract = ContractBoard.Describe(save, order);
 				if (!type.Supports(contract.CargoClass))
 					return false;
 
@@ -238,6 +250,27 @@ namespace RDTransport.Application
 			return arrival > save.tick && volume <= TruckCapacity(truck);
 		}
 
+		private static bool ValidNextStops(TruckSnapshot truck)
+		{
+			if (truck.nextStops == null)
+				return false;
+
+			if (truck.nextStops.Length == 0)
+				return true;
+
+			if (!truck.Driving || truck.order != -1 || truck.prepaidDelivery || truck.Line != null)
+				return false;
+
+			HashSet<int> towns = new() { truck.town, truck.stop };
+			foreach (int stop in truck.nextStops)
+			{
+				if (!ValidTown(stop) || !towns.Add(stop))
+					return false;
+			}
+
+			return true;
+		}
+
 		private static bool ValidCargo(TruckSnapshot truck)
 		{
 			if (truck.cargo == null)
@@ -249,7 +282,7 @@ namespace RDTransport.Application
 			foreach (CargoSnapshot lot in truck.cargo)
 			{
 				if (lot.good < 0 || lot.good >= TradeCatalog.Goods.Count || lot.pallets <= 0 ||
-				    (lot.stop != CargoLot.NoStop && (!truck.Driving || lot.stop != truck.stop)) ||
+				    (lot.stop != CargoLot.NoStop && (!truck.Driving || (lot.stop != truck.stop && Array.IndexOf(truck.nextStops, lot.stop) < 0))) ||
 				    !type.Supports(TradeCatalog.Goods[lot.good].CargoClass) || !lots.Add((lot.good, lot.stop)))
 					return false;
 

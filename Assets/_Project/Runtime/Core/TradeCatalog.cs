@@ -36,8 +36,8 @@ namespace RDTransport.Core
 		{
 			new(0, 1, 23, Niche), new(0, 2, 32, Niche), new(0, 3, 38, Niche), new(0, 4, 40, Bulk), new(0, 6, 28, Regular), new(0, 7, 28, Niche),
 			new(1, 0, 20, Bulk), new(1, 2, 36, Regular), new(1, 4, 40, Bulk), new(1, 5, 28, Bulk), new(1, 7, 28, Regular),
-			new(2, 0, 20, Bulk), new(2, 3, 20, Regular), new(2, 4, 28, Bulk), new(2, 5, 28, Niche), new(2, 6, 28, Bulk),
-			new(3, 0, 28, Regular), new(3, 1, 20, Bulk), new(3, 4, 20, Bulk), new(3, 5, 32, Niche), new(3, 6, 28, Bulk),
+			new(2, 0, 20, Bulk), new(2, 3, 24, Bulk), new(2, 4, 28, Bulk), new(2, 5, 28, Niche), new(2, 6, 28, Bulk),
+			new(3, 0, 28, Regular), new(3, 1, 24, Bulk), new(3, 4, 20, Bulk), new(3, 5, 32, Niche), new(3, 6, 28, Bulk),
 			new(4, 0, 35, Bulk), new(4, 1, 21, Bulk), new(4, 3, 20, Bulk), new(4, 5, 28, Bulk), new(4, 7, 28, Bulk),
 			new(5, 0, 27, Niche), new(5, 2, 28, Bulk), new(5, 3, 42, Bulk), new(5, 6, 28, Niche), new(5, 7, 28, Regular)
 		});

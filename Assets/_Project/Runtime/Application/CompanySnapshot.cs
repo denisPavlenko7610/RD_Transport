@@ -10,12 +10,14 @@ namespace RDTransport.Application
 	[Serializable]
 	public sealed class CompanySnapshot
 	{
-		public const int CurrentVersion = 5;
+		public const int CurrentVersion = 6;
 		public const int StartingCash = 700;
 		public int version = CurrentVersion;
 		public string territoryId = Region.AlderCoast;
 		public int cash = StartingCash;
 		public long tick;
+		public int contractSeed;
+		public RenewableOrder[] renewableOrders;
 		public OrderStatus[] orders;
 		public int[] payouts;
 		public TruckSnapshot[] trucks;
@@ -41,6 +43,8 @@ namespace RDTransport.Application
 				territoryId = territoryId,
 				cash = cash,
 				tick = tick,
+				contractSeed = contractSeed,
+				renewableOrders = (RenewableOrder[])renewableOrders.Clone(),
 				orders = (OrderStatus[])orders.Clone(),
 				payouts = (int[])payouts.Clone(),
 				trucks = Array.ConvertAll(trucks, truck => truck.Copy()),
@@ -97,6 +101,9 @@ namespace RDTransport.Application
 		public long departure;
 		public int pickup = -1;
 		public int stop = -1;
+
+		/// <summary>Stops of a trade trip after the current one, in order.</summary>
+		public int[] nextStops = Array.Empty<int>();
 		public int tripSpeed;
 		public bool prepaidDelivery;
 		public int[] extraOrders = Array.Empty<int>();
@@ -105,6 +112,18 @@ namespace RDTransport.Application
 		public CargoSnapshot[] cargo = Array.Empty<CargoSnapshot>();
 
 		public bool Driving => stop >= 0;
+
+		/// <summary>The current stop and the ones after it. Empty while parked.</summary>
+		public IEnumerable<int> RemainingStops()
+		{
+			if (!Driving)
+				yield break;
+
+			yield return stop;
+			foreach (int town in nextStops)
+				yield return town;
+		}
+
 		public LineSnapshot Line => line is { enabled: true } ? line : null;
 
 		public IEnumerable<int> Cargo()
@@ -122,6 +141,7 @@ namespace RDTransport.Application
 		{
 			TruckSnapshot copy = (TruckSnapshot)MemberwiseClone();
 			copy.extraOrders = (int[])extraOrders.Clone();
+			copy.nextStops = (int[])nextStops.Clone();
 			copy.cargo = (CargoSnapshot[])cargo.Clone();
 			copy.line = line?.Copy() ?? new LineSnapshot();
 			return copy;

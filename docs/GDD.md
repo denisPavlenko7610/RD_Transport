@@ -28,23 +28,30 @@ about that game come from the project owner's description. All names, maps, art,
 
 The playable prototype is `Assets/_Project/Scenes/Dispatch.unity`. It has:
 
-- One fixed map with six towns, nine roads, sixteen authored contracts, and eight truck models in a shop.
+- One fixed map with six towns, nine roads, sixteen authored contracts, renewable offers, and eight truck models in a shop.
 - A rendered Alder Coast map with pan, zoom, moving trucks in 16 directions, and four blended day phases.
 - Light, dark, and automatic interface themes.
 - Manual dispatch, a return-leg preview, two depots, transfers, cold storage, regular lines, and six upgrade tracks.
 - A 64-bit simulation clock at one game minute per two real seconds, with pause, 1×, and 2×.
-- A versioned local save (format 5, reads 1–4) that restores active trips, lines, reservations, upgrades, town stock, demand,
+- A versioned local save (format 6, reads 1–5) that restores active trips, lines, reservations, upgrades, town stock, demand,
   and traded cargo.
 - Free trade on the Trade page: town stock, partial and mixed loads, demand prices, and unsold goods on board.
 - English text only, written in code.
 - A landscape layout that still follows desktop proportions. The clock stops when the game closes.
 
-Current contract rules stay valid until a task replaces them. An offer's acceptance window closes at its deadline. A
-late delivery of an accepted order pays half. Road cost is charged at dispatch and payout settles once at arrival. Each
+An authored offer's acceptance window closes at its deadline. A late delivery of an accepted order pays half. Road cost is charged at dispatch and payout settles once at arrival. Each
 order travels as one unit. A depot processes one order every three game minutes for a $20 fee. The first depot upgrade
 levels are defined in `UpgradeRules`, and prices in `DispatchSession`.
 
-Not built yet: several stops in one trade trip, free trade on lines, gameplay effects of the day phases, offline progress, territories,
+Each origin town has one renewable offer alongside its authored contracts. Renewable freight comes from the
+origin's dry goods that another town buys. Each shipment is one pallet of dedicated contract cargo and pays the
+destination's full market price plus a $40–$60 bonus. Offers refresh at midnight and accepting one immediately
+opens a replacement. Each order pays in full for delivery within 24 game hours of issue. Accepted orders retain
+their cargo, destination, payout and deadline until delivery.
+The company seed, simulation tick and order ID determine the offer. Save format 6 stores the seed and when each
+offer was issued so that reloading and advancing the same simulation ticks produce the same board.
+
+Not built yet: free trade on lines, gameplay effects of the day phases, offline progress, territories,
 founding towns, paint, and vehicles of the other territories.
 
 ## 3. Player loop
@@ -74,11 +81,16 @@ Every town has a stock of the goods it produces and a demand for goods it consum
 - **Capacity** is the vehicle's pallet slots. One pallet uses one slot, except heavy goods.
 - **Amount to load** is limited by the smallest of stock left, free slots, and the player's choice. Fill takes the
   largest amount allowed. The stepper changes it by one.
-- **Several stops** are allowed. The player assigns pallets to each stop, and the bar shows free slots after each one.
+- **Several stops** are allowed. The player adds, orders, and removes stops and assigns pallets to each one. The page
+  shows the free slots after each stop. A town can be a stop once per trip, and the start town cannot. The whole trip is paid
+  at departure, with one fixed cost. The vehicle sells at each stop and drives on at once. Goods that waited on board go to
+  the first stop that buys them.
 - **Remainder** is always explicit: left in town, loaded, free, and unsold at the destination.
 
 Loading reserves the goods in one transaction, before the vehicle leaves. If any check fails, stock, cash, and cargo
 stay unchanged. Goods that do not sell stay on board and can go to another town.
+Before loading, each good shows how many pallets sell at the best price, what the next ones pay, and the lowest price
+for a full vehicle.
 The price shown before departure counts vehicles that arrive earlier. A vehicle sent later can still change it.
 
 **Example.** Alder Quay holds 18 pallets of imports. A box truck has 14 slots and already carries 4 pallets of tools.
@@ -161,7 +173,7 @@ than another in every figure.
 | Vehicle | Speed | Road cost | Fixed cost per trip |
 |---|---:|---:|---:|
 | Coastal Van | 100% | 100% | — |
-| Express Van | 170% | 90% | — |
+| Express Van | 180% | 70% | — |
 | Electric Truck | 105% | 50% | — |
 | Reefer | 95% | 100% | $20 |
 | Box Truck | 90% | 115% | — |
@@ -250,7 +262,7 @@ them on.
   delivery is offered with the road cost and trip premium prepaid. The cheapest trip compatible with the idle fleet's assigned lines is
   selected, with ties resolved by fleet order and then destination ID. It pays $100 once on arrival. The delivery
   leaves existing cargo aboard without selling it.
-- On Alder Coast, back-and-forth trade with the Coastal Van earns money on every route. Every other truck beats all cheaper
+- On Alder Coast, back-and-forth trade earns money for every truck on every route. Every other truck beats all cheaper
   trucks on at least one route, and no truck or route is best everywhere. `BalanceTests` checks this.
 - Keep the round-trip lesson from the prototype: an outward load alone earns a little, and a good return load earns
   clearly more.

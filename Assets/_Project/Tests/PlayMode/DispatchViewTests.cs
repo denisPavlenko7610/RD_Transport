@@ -58,6 +58,28 @@ namespace RDTransport.Tests
 		}
 
 		[UnityTest]
+		public IEnumerator RenewableOfferUpdatesSelectedCardAndAddsReplacement()
+		{
+			int id = Region.Contracts.Count;
+			_screen.ShowTown(Region.Home);
+			_screen.ShowOrder(id);
+			long midnight = DayClock.MinutesPerDay - DayClock.StartMinute;
+			while (_session.Tick < midnight)
+				_session.Advance();
+
+			_screen.Refresh();
+			yield return null;
+
+			Assert.That(_root.Q<Label>(className: "details-title").text, Is.EqualTo(_session.Contracts[id].Cargo));
+			Assert.That(_session.Accept(id), Is.True);
+			int replacement = _session.Contracts.Count - 1;
+			_screen.ShowOrder(replacement);
+			yield return null;
+
+			Assert.That(_root.Q<Label>(className: "details-title").text, Is.EqualTo(_session.Contracts[replacement].Cargo));
+		}
+
+		[UnityTest]
 		public IEnumerator TapOnATownSelectsIt()
 		{
 			Vector2 town = TagCenter(3);
@@ -422,6 +444,7 @@ namespace RDTransport.Tests
 			yield return null;
 			Assert.That(row.Q<Label>(className: "load-amount").text, Is.EqualTo("6"));
 			Assert.That(row.Q<Label>(className: "contract-route").text, Is.EqualTo("Left in town 12"));
+			Assert.That(row.Q<Label>(className: "contract-due").text, Is.EqualTo("6 at $20"));
 			Assert.That(_root.Q<Label>(className: "load-slots").text, Is.EqualTo("On board 6 of 6"));
 			Assert.That(_root.Q<Label>(className: "load-free").text, Is.EqualTo("Free 0"));
 			Assert.That(_session.StockLeft(0, 0), Is.EqualTo(18), "Goods stay in town until the vehicle leaves.");
@@ -448,6 +471,76 @@ namespace RDTransport.Tests
 			Assert.That(_session.Cash, Is.EqualTo(cash - plan.Quote.Cost + plan.Quote.Payout));
 			_screen.Refresh();
 			Assert.That(_root.Query<Label>(className: "toast-text").ToList().Exists(toast => toast.text.StartsWith("Sold 6 pallets in Foxbridge")), Is.True);
+		}
+
+		[UnityTest]
+		public IEnumerator LoadingPageAddsOrdersAndRemovesStops()
+		{
+			_screen.ShowTab(3);
+			_screen.ShowTown(2);
+			yield return null;
+			yield return null;
+
+			VisualElement row = _root.Q("load-imports");
+			Button more = row.Query<Button>(className: "load-step").AtIndex(1);
+			Click(more);
+			yield return null;
+			yield return null;
+			Click(more);
+			yield return null;
+			yield return null;
+			Assert.That(row.Q<Label>(className: "load-amount").text, Is.EqualTo("2"));
+			Click(_root.Q<Button>(className: "load-add"));
+			_screen.ShowTown(5);
+			yield return null;
+			yield return null;
+			Assert.That(row.Q<Label>(className: "load-amount").text, Is.EqualTo("0"), "Each stop has its own load.");
+			Click(row.Q<Button>(className: "load-fill"));
+			yield return null;
+			yield return null;
+			Assert.That(Chips(), Is.EqualTo(new[] { "1. Ridge Junction|Free after: 2", "2. Saltmere|Free after: 6" }));
+
+			// Move Saltmere first.
+			Click(_root.Query<Button>(className: "load-edit-btn").AtIndex(0));
+			yield return null;
+			yield return null;
+			Assert.That(Chips(), Is.EqualTo(new[] { "1. Saltmere|Free after: 4", "2. Ridge Junction|Free after: 6" }));
+			Click(_root.Query<Button>(className: "load-edit-btn").AtIndex(1));
+			yield return null;
+			yield return null;
+			Click(_root.Q<Button>(className: "load-add"));
+			Assert.That(Chips().Count, Is.EqualTo(3));
+			yield return null;
+			yield return null;
+			Click(_root.Query<Button>(className: "load-edit-btn").AtIndex(2));
+			Assert.That(Chips(), Is.EqualTo(new[] { "1. Ridge Junction|Free after: 2", "2. Saltmere|Free after: 6" }));
+
+			yield return null;
+			yield return null;
+			Click(_root.Q<Button>(className: "load-send"));
+			Assert.That(_session.Truck(0).RemainingStops(), Is.EqualTo(new[] { 2, 5 }));
+			Assert.That(_session.StockLeft(0, 0), Is.EqualTo(12));
+			Assert.That(Chips().Count, Is.EqualTo(2));
+			while (_session.Truck(0).Driving)
+			{
+				_session.Advance();
+				_screen.Refresh();
+			}
+
+			Assert.That(_session.PalletsAboard(0), Is.Zero);
+			Assert.That(Chips().Count, Is.EqualTo(1));
+		}
+
+		private List<string> Chips()
+		{
+			List<string> texts = new();
+			foreach (Button chip in _root.Query<Button>(className: "load-chip").ToList())
+			{
+				if (chip.style.display != DisplayStyle.None)
+					texts.Add(chip.Query<Label>().AtIndex(0).text + "|" + chip.Query<Label>().AtIndex(1).text);
+			}
+
+			return texts;
 		}
 
 		[UnityTest]

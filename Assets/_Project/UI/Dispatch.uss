@@ -745,8 +745,18 @@
 .load-bar { flex-shrink: 0; height: 10px; }
 .load-target { flex-shrink: 0; margin: 8px 0; }
 .load-step { width: 48px; height: 48px; }
+.load-route { flex-shrink: 0; flex-direction: row; margin-top: 8px; }
+.load-chips { flex-grow: 1; flex-basis: 0; height: 48px; }
+.load-chip { flex-direction: column; height: 48px; margin: 0 6px 0 0; padding: 0 10px; }
+.load-chip.selected { --btn-bg: var(--card-selected); --btn-bg-hover: var(--card-selected); --btn-border: var(--accent); }
+.load-chip-name { font-size: 14px; color: var(--text); }
+.load-chip-free { font-size: 12px; color: var(--muted); }
+.load-add { margin-left: 2px; }
+.load-edit { flex-direction: row; margin-bottom: 8px; }
+.load-edit-btn { flex-grow: 1; flex-basis: 0; height: 48px; margin: 0 6px 0 0; }
 .load-row { margin-bottom: 8px; padding: 8px 10px; }
 .load-top { flex-direction: row; align-items: center; }
+.load-top .contract-due { white-space: normal; }
 .load-cold { background-color: var(--cold-light); }
 .load-controls { flex-direction: row; align-items: center; margin-top: 6px; }
 .load-amount { width: 64px; -unity-text-align: middle-center; }

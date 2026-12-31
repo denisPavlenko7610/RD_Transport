@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RDTransport.Application;
 using RDTransport.Core;
 using UnityEngine.UIElements;
@@ -27,7 +28,7 @@ namespace RDTransport.UI
 		private readonly DispatchToasts _toasts = new();
 		private readonly Button[] _tabs = new Button[TabNames.Length];
 		private readonly VisualElement[] _pages = new VisualElement[TabNames.Length];
-		private readonly OrderStatus[] _statuses = new OrderStatus[Region.Contracts.Count];
+		private readonly List<OrderStatus> _statuses = new();
 		private readonly int[] _waiting = new int[Region.Towns.Count];
 		private VisualElement _quitSaveFailure;
 		private Button _followButton;
@@ -86,8 +87,8 @@ namespace RDTransport.UI
 				pages.Add(page);
 			}
 
-			for (int index = 0; index < _statuses.Length; index++)
-				_statuses[index] = session.Status(index);
+			for (int index = 0; index < session.Contracts.Count; index++)
+				_statuses.Add(session.Status(index));
 
 			_shop = new TruckShop(session, BuyTruck);
 			root.Add(_shop);
@@ -179,7 +180,7 @@ namespace RDTransport.UI
 			_shop.Refresh();
 
 			Array.Clear(_waiting, 0, _waiting.Length);
-			foreach (Contract contract in Region.Contracts)
+			foreach (Contract contract in _session.Contracts)
 			{
 				OrderStatus status = _session.Status(contract.Id);
 				bool actionable = status != OrderStatus.Delivered && status != OrderStatus.InTransit && !_session.Expired(contract.Id);
@@ -187,7 +188,7 @@ namespace RDTransport.UI
 					_waiting[_session.BoardTown(contract.Id)]++;
 			}
 
-			_map.Annotate(_waiting, _order >= 0 ? Region.Contracts[_order].Destination : -1);
+			_map.Annotate(_waiting, _order >= 0 ? _session.Contracts[_order].Destination : -1);
 			DispatchQuote quote = _contracts.Refresh(_town, _order, _truck);
 			_network.Refresh(_town, _truck);
 			_upgrades.Refresh(_town, _truck);
@@ -206,11 +207,14 @@ namespace RDTransport.UI
 
 		private void AnnounceDeliveries()
 		{
-			for (int index = 0; index < _statuses.Length; index++)
+			while (_statuses.Count < _session.Contracts.Count)
+				_statuses.Add(OrderStatus.Offered);
+
+			for (int index = 0; index < _statuses.Count; index++)
 			{
 				OrderStatus status = _session.Status(index);
 				if (status == OrderStatus.Delivered && _statuses[index] != OrderStatus.Delivered)
-					_toasts.Show("package-check", $"Delivered: {Region.Contracts[index].Cargo} (+${_session.Payout(index)})", "good");
+					_toasts.Show("package-check", $"Delivered: {_session.Contracts[index].Cargo} (+${_session.Payout(index)})", "good");
 
 				_statuses[index] = status;
 			}

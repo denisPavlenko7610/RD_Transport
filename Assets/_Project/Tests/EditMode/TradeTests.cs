@@ -78,6 +78,44 @@ namespace RDTransport.Tests
 			AssertRestores(session);
 		}
 
+		[TestCase(1, 1)]
+		[TestCase(14, 5)]
+		[TestCase(22, 5)]
+		[TestCase(26, 5)]
+		public void PriceStepsMatchTheQuoteAndTheSettlement(int amount, int destination)
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.trucks = new[] { new TruckSnapshot(), new TruckSnapshot { type = 4 } };
+			company.stocks[0].pallets = 40;
+			DispatchSession session = new(company);
+			Assert.That(session.SendTrade(0, destination, Load((Imports, 3))), Is.True);
+			while (session.Truck(0).Driving)
+				session.Advance();
+			Assert.That(session.TryTakeSale(out _), Is.True);
+
+			List<int> prices = session.PriceSteps(1, destination, Imports).SelectMany(step => Enumerable.Repeat(step.Price, step.Pallets)).ToList();
+			Assert.That(prices.Count, Is.EqualTo(UpgradeRules.TruckCapacity(session.Truck(1))));
+			Assert.That(prices, Is.Ordered.Descending);
+			for (int pallets = 0; pallets <= amount; pallets++)
+				Assert.That(session.PlanTrade(1, destination, Load((Imports, pallets))).Quote.Payout, Is.EqualTo(prices.Take(pallets).Sum()));
+
+			Assert.That(session.SendTrade(1, destination, Load((Imports, amount))), Is.True);
+			Assert.That(session.PriceSteps(1, 0, Imports).SelectMany(step => Enumerable.Repeat(step.Price, step.Pallets)), Is.EqualTo(prices));
+			while (session.Truck(1).Driving)
+				session.Advance();
+
+			Assert.That(session.TryTakeSale(out TradeSale sale), Is.True);
+			Assert.That(sale.Income, Is.EqualTo(prices.Take(amount).Sum()));
+		}
+
+		[Test]
+		public void PriceStepsAreEmptyWhereTheGoodIsNotBought()
+		{
+			DispatchSession session = new(DispatchSession.NewCompany());
+			Assert.That(session.PriceSteps(0, 2, Tools), Is.Empty);
+			Assert.That(session.PriceSteps(0, 0, Imports), Is.Empty);
+		}
+
 		[Test]
 		public void ForecastCountsVehiclesThatArriveEarlierAndMatchesTheSale()
 		{
@@ -98,6 +136,119 @@ namespace RDTransport.Tests
 				sales[sale.Truck] = sale.Income;
 
 			Assert.That(sales, Is.EqualTo(forecasts));
+		}
+
+		[Test]
+		public void SeveralStopsFreeTheirSlotsPayOnceAndSellAsPlanned()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.trucks = new[] { new TruckSnapshot(), new TruckSnapshot { type = Region.Reefer } };
+			DispatchSession session = new(company);
+			TradeStop[] stops = { new(2, Load((Imports, 4))), new(4, Load((Imports, 3), (Seafood, 2))), new(5, Load((Imports, 1))) };
+			TradePlan plan = session.PlanTrip(1, stops);
+			Assert.That(plan.Block, Is.Null);
+			Assert.That((plan.Loading, plan.Free, plan.Selling, plan.Staying), Is.EqualTo((10, 2, 10, 0)));
+			Assert.That(plan.Stops.Select(stop => stop.Town), Is.EqualTo(new[] { 2, 4, 5 }));
+			Assert.That(plan.Stops.Select(stop => stop.Free), Is.EqualTo(new[] { 6, 11, 12 }));
+			Assert.That(plan.Stops.Sum(stop => stop.Income), Is.EqualTo(plan.Quote.Payout));
+			Assert.That(plan.Quote.Cost, Is.EqualTo(65 + 85 + 55 + Region.TruckTypes[Region.Reefer].TripPremium));
+			Assert.That(plan.Quote.Delivery.Stops, Is.EqualTo(new[] { 0, 2, 4, 5 }));
+
+			int cash = session.Cash;
+			Assert.That(session.SendTrip(1, stops), Is.True);
+			Assert.That(session.Cash, Is.EqualTo(cash - plan.Quote.Cost));
+			Assert.That(session.StockLeft(0, Imports), Is.EqualTo(10));
+			Assert.That(session.ExpectedSale(1), Is.EqualTo(plan.Quote.Payout));
+
+			List<TradeSale> sales = new();
+			foreach (StopPlan stop in plan.Stops)
+			{
+				session = AssertRestores(session);
+				AdvanceTo(session, (int)stop.Arrival);
+				while (session.TryTakeSale(out TradeSale sale))
+					sales.Add(sale);
+
+				Assert.That(session.PalletsAboard(1), Is.EqualTo(12 - stop.Free));
+			}
+
+			Assert.That(sales, Is.EqualTo(plan.Stops.Select(stop => new TradeSale(1, stop.Town, stop.Selling, stop.Income))));
+			Assert.That(session.Cash, Is.EqualTo(cash - plan.Quote.Cost + plan.Quote.Payout));
+			Assert.That(session.Truck(1).Driving, Is.False);
+			Assert.That(session.Truck(1).town, Is.EqualTo(5));
+			AssertRestores(session);
+		}
+
+		[Test]
+		public void RejectedTripWithSeveralStopsChangesNothing()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.cash = 150;
+			DispatchSession session = new(company);
+			string before = UnityEngine.JsonUtility.ToJson(session.Capture());
+			TradeStop first = new(2, Load((Imports, 4)));
+			(string Reason, TradeStop[] Stops)[] rejected =
+			{
+				("none", new TradeStop[0]),
+				("own town", new[] { first, new TradeStop(0, Load()) }),
+				("twice", new[] { first, new TradeStop(2, Load()) }),
+				("unknown town", new[] { first, new TradeStop(6, Load()) }),
+				("slots", new[] { first, new TradeStop(1, Load((Imports, 3))) }),
+				("stock", new[] { first, new TradeStop(1, Load((Tools, 1))) }),
+				("cooling", new[] { first, new TradeStop(1, Load((Seafood, 1))) }),
+				("negative", new[] { first, new TradeStop(1, Load((Imports, -1))) }),
+				("cash", new[] { first, new TradeStop(1, Load()), new TradeStop(3, Load()) })
+			};
+			foreach ((string reason, TradeStop[] stops) in rejected)
+			{
+				Assert.That(session.SendTrip(0, stops), Is.False, reason);
+				Assert.That(session.PlanTrip(0, stops).Block, Is.Not.Null, reason);
+				Assert.That(UnityEngine.JsonUtility.ToJson(session.Capture()), Is.EqualTo(before), reason);
+			}
+
+			CompanySnapshot stocked = DispatchSession.NewCompany();
+			stocked.trucks = new[] { new TruckSnapshot(), new TruckSnapshot { type = Region.SemiTrailer } };
+			DispatchSession semi = new(stocked);
+			Assert.That(semi.SendTrip(1, new[] { new TradeStop(2, Load((Imports, 10))), new TradeStop(1, Load((Imports, 9))) }), Is.False,
+				"Two stops share the stock of 18.");
+		}
+
+		[Test]
+		public void LaterStopsCountInTheForecastOfOtherVehicles()
+		{
+			CompanySnapshot company = DispatchSession.NewCompany();
+			company.cash = 700;
+			company.trucks = new[] { new TruckSnapshot(), new TruckSnapshot { type = Region.BoxTruck } };
+			DispatchSession session = new(company);
+			Assert.That(session.SendTrip(0, new[] { new TradeStop(2, Load()), new TradeStop(5, Load((Imports, 6))) }), Is.True);
+			AdvanceTo(session, 4);
+			TradePlan plan = session.PlanTrade(1, 5, Load((Imports, 6)));
+			Assert.That(plan.Stops[0].Arrival, Is.GreaterThan(23));
+			Assert.That(plan.Quote.Payout, Is.LessThan(5 * 27 + 24));
+			Assert.That(session.SendTrade(1, 5, Load((Imports, 6))), Is.True);
+			AdvanceTo(session, (int)plan.Stops[0].Arrival);
+			TradeSale last = null;
+			while (session.TryTakeSale(out TradeSale sale))
+				last = sale;
+
+			Assert.That(last, Is.EqualTo(new TradeSale(1, 5, 6, plan.Quote.Payout)));
+		}
+
+		[Test]
+		public void SaveRejectsImpossibleNextStops()
+		{
+			DispatchSession session = new(DispatchSession.NewCompany());
+			Assert.That(session.SendTrip(0, new[] { new TradeStop(2, Load((Imports, 2))), new TradeStop(5, Load((Imports, 2))) }), Is.True);
+			Assert.That(CompanySaveRules.IsValid(session.Capture()), Is.True);
+			foreach (int[] next in new[] { null, new[] { 2 }, new[] { 0 }, new[] { 6 }, new[] { 5, 5 }, new[] { 3 } })
+			{
+				CompanySnapshot save = session.Capture();
+				save.trucks[0].nextStops = next;
+				Assert.That(CompanySaveRules.IsValid(save), Is.False);
+			}
+
+			CompanySnapshot parked = DispatchSession.NewCompany();
+			parked.trucks[0].nextStops = new[] { 1 };
+			Assert.That(CompanySaveRules.IsValid(parked), Is.False);
 		}
 
 		[Test]

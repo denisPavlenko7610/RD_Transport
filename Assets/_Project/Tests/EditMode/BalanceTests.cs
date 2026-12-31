@@ -39,10 +39,10 @@ namespace RDTransport.Tests
 		}
 
 		[Test]
-		public void EveryTruckEarnsOnAlmostEveryRoute()
+		public void EveryTruckEarnsOnEveryRoute()
 		{
 			for (int type = 0; type < Region.TruckTypes.Count; type++)
-				Assert.That(RoutesOf(type).Count(profit => profit <= 0), Is.LessThanOrEqualTo(1), Region.TruckTypes[type].Name);
+				Assert.That(RoutesOf(type).Min(), Is.GreaterThan(1), Region.TruckTypes[type].Name);
 		}
 
 		[Test]
@@ -53,7 +53,7 @@ namespace RDTransport.Tests
 				int[] cheaper = Enumerable.Range(0, Region.TruckTypes.Count)
 					.Where(other => Region.TruckTypes[other].Price < Region.TruckTypes[type].Price).ToArray();
 				double lead = Enumerable.Range(0, Routes.Length).Max(route => _profit[type, route] / cheaper.Max(other => _profit[other, route]));
-				Assert.That(lead, Is.GreaterThan(1.05), Region.TruckTypes[type].Name);
+				Assert.That(lead, Is.GreaterThan(1.1), Region.TruckTypes[type].Name);
 			}
 		}
 

@@ -88,6 +88,12 @@ namespace RDTransport.Tests
 
 				CompanySnapshot legacy = session.Capture();
 				legacy.version = 3;
+				legacy.renewableOrders = null;
+				const int versionThreeOrderCount = 16;
+				Array.Resize(ref legacy.orders, versionThreeOrderCount);
+				Array.Resize(ref legacy.payouts, versionThreeOrderCount);
+				Array.Resize(ref legacy.via, versionThreeOrderCount);
+				Array.Resize(ref legacy.readyAt, versionThreeOrderCount);
 				CancellationToken token = CancellationToken.None;
 				await new CompanySave(directory).WriteAsync(legacy, token);
 				DispatchSession restored = new(await new CompanySave(directory).LoadAsync(token));

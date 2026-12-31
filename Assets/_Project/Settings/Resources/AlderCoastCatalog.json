@@ -25,7 +25,7 @@
     {"legacyId": 2, "id": "reefer", "name": "Reefer", "capacity": 12, "price": 560, "refrigerated": true, "tripPremium": 20, "speed": 95, "roadCost": 100},
     {"legacyId": 3, "id": "electric-truck", "name": "Electric Truck", "capacity": 10, "price": 1400, "refrigerated": false, "tripPremium": 0, "speed": 105, "roadCost": 50},
     {"legacyId": 4, "id": "semi-trailer", "name": "Semi Trailer", "capacity": 26, "price": 3200, "refrigerated": false, "tripPremium": 0, "speed": 80, "roadCost": 150},
-    {"legacyId": 5, "id": "express-van", "name": "Express Van", "capacity": 5, "price": 420, "refrigerated": false, "tripPremium": 0, "speed": 170, "roadCost": 90},
+    {"legacyId": 5, "id": "express-van", "name": "Express Van", "capacity": 5, "price": 420, "refrigerated": false, "tripPremium": 0, "speed": 180, "roadCost": 70},
     {"legacyId": 6, "id": "flatbed-truck", "name": "Flatbed Truck", "capacity": 18, "price": 1250, "refrigerated": false, "tripPremium": 0, "speed": 80, "roadCost": 105},
     {"legacyId": 7, "id": "reefer-semi", "name": "Reefer Semi", "capacity": 22, "price": 2600, "refrigerated": true, "tripPremium": 45, "speed": 80, "roadCost": 140}
   ],

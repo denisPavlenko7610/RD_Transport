@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using RDTransport.Application;
 using RDTransport.Core;
 using UnityEngine.UIElements;
@@ -19,7 +20,7 @@ namespace RDTransport.UI
 		private readonly Label _subtitle = new();
 		private readonly ScrollView _board;
 		private readonly VisualElement _empty;
-		private readonly Card[] _cards = new Card[Region.Contracts.Count];
+		private readonly List<Card> _cards = new();
 		private readonly Label _detailTitle;
 		private readonly Label _detailPill;
 		private readonly Label _from;
@@ -61,14 +62,10 @@ namespace RDTransport.UI
 			_board = new ScrollView { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
 			_board.AddToClassList("board");
 			Add(_board);
-			ScrollView board = _board;
 
-			_empty = Ui.Div(board, "empty");
+			_empty = Ui.Div(_board, "empty");
 			Ui.Icon(_empty, "package-open", "empty-icon");
 			Ui.Text(_empty, "No outbound contracts in this town.", "empty-text");
-
-			foreach (Contract contract in Region.Contracts)
-				_cards[contract.Id] = new Card(board, contract, _select);
 
 			VisualElement details = Ui.Div(this, "details card");
 			VisualElement header = Ui.Div(details, "details-head");
@@ -123,7 +120,13 @@ namespace RDTransport.UI
 			_title.text = Region.Towns[town].Name;
 			int rows = 0;
 
-			foreach (Contract contract in Region.Contracts)
+			while (_cards.Count < _session.Contracts.Count)
+			{
+				int id = _cards.Count;
+				_cards.Add(new Card(_board, _session.Contracts[id], _session.RenewableGood(id), _select));
+			}
+
+			foreach (Contract contract in _session.Contracts)
 			{
 				Card card = _cards[contract.Id];
 				bool visible = _session.BoardTown(contract.Id) == town;
@@ -158,7 +161,7 @@ namespace RDTransport.UI
 				return null;
 			}
 
-			Contract contract = Region.Contracts[_order];
+			Contract contract = _session.Contracts[_order];
 			OrderStatus status = _session.Status(_order);
 			DispatchQuote quote = null;
 			_detailTitle.text = contract.Cargo;
@@ -278,7 +281,7 @@ namespace RDTransport.UI
 
 		private void Act()
 		{
-			Contract contract = Region.Contracts[_order];
+			Contract contract = _session.Contracts[_order];
 			bool accepting = _session.Status(_order) == OrderStatus.Offered;
 			int cash = _session.Cash;
 			bool success = accepting ? _session.Accept(_order) : _session.Dispatch(_order, _truck);
@@ -364,8 +367,9 @@ namespace RDTransport.UI
 			private readonly Label _pay;
 			private readonly Label _pill;
 			private readonly VisualElement _cold;
+			private readonly SpriteCell _art;
 
-			internal Card(VisualElement parent, Contract contract, Action<int> select)
+			internal Card(VisualElement parent, Contract contract, int good, Action<int> select)
 			{
 				int id = contract.Id;
 				Button = Ui.Btn(parent, "contract", () => select(id));
@@ -373,7 +377,8 @@ namespace RDTransport.UI
 
 				VisualElement badge = Ui.Div(Button, "cargo-badge");
 				badge.pickingMode = PickingMode.Ignore;
-				badge.Add(DispatchArt.Good(id));
+				_art = good < 0 ? DispatchArt.Good(id) : DispatchArt.TradeGood(good);
+				badge.Add(_art);
 
 				VisualElement main = Ui.Div(Button, "contract-main");
 				main.pickingMode = PickingMode.Ignore;
@@ -394,6 +399,11 @@ namespace RDTransport.UI
 			internal void Bind(DispatchSession session, Contract contract, bool selected)
 			{
 				Button.EnableInClassList("selected", selected);
+				_name.text = contract.Cargo;
+				_pay.text = $"${contract.Payout}";
+				int good = session.RenewableGood(contract.Id);
+				if (good >= 0)
+					_art.SetCell(good);
 				_route.text = $"To {Region.Towns[contract.Destination].Name} · {contract.Volume} pallets";
 				_due.text = $"Due {DispatchScreen.TimeText(session.Deadline(contract.Id))}";
 				(string text, string tone) = StatusOf(session, contract.Id);
