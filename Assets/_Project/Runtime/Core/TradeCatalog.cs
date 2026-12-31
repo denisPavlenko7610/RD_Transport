@@ -3,9 +3,6 @@ using System.Collections.Generic;
 
 namespace RDTransport.Core
 {
-	/// <summary>A kind of goods. Key is the string key without its "good." prefix.</summary>
-	public sealed record Good(int Id, string Key, string Name, CargoClass CargoClass = CargoClass.Dry);
-
 	/// <summary>A good that a town makes, and the stock of a new company.</summary>
 	public sealed record Supply(int Town, int Good, Production Production, int StartPallets);
 
@@ -23,17 +20,7 @@ namespace RDTransport.Core
 		private static readonly Consumption Regular = new(10, 4, 4);
 		private static readonly Consumption Niche = new(5, 6, 8);
 
-		public static IReadOnlyList<Good> Goods { get; } = Array.AsReadOnly(new Good[]
-		{
-			new(0, "imports", "Packaged imports"),
-			new(1, "grain", "Grain sacks"),
-			new(2, "tools", "Workshop tools"),
-			new(3, "paper", "Paper rolls"),
-			new(4, "salt", "Salt"),
-			new(5, "seafood", "Seafood", CargoClass.Chilled),
-			new(6, "dairy", "Dairy", CargoClass.Chilled),
-			new(7, "produce", "Fresh produce", CargoClass.Chilled)
-		});
+		public static IReadOnlyList<Good> Goods => GoodsCatalog.AlderCoast;
 
 		public static IReadOnlyList<Supply> Supplies { get; } = Array.AsReadOnly(new Supply[]
 		{
